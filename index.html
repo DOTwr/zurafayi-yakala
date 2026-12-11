@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Zürafayı Yakala</title>
+<meta name="description" content="Ömer'i arabalara çarpmadan kaçan zürafaya yetiştir. Kullanıcı adınla katıl, skor tablosunda yarış.">
+<meta property="og:title" content="Zürafayı Yakala — Burjuva Ömer Edition">
+<meta property="og:description" content="Arabalara çarpmadan zürafaya yetiş, skor tablosunda yarış.">
+<meta name="theme-color" content="#1a2336">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: eğlenceli, arcade, iki arkadaşın iç şakası
+   IDEA: bir oyun salonu makinesi kasası, yanında skor tahtası
+   PICTURE: oyun alanının kendisi — yollar, arabalar, kaçan zürafa, Ömer
+   COLOUR and TYPE: gece mavisi kasa, çimen yeşili, asfalt, zürafa sarısı; Lilita One + Nunito
+   LAYOUT: üstte skor şeridi, ortada canvas ve üstünde giriş/skor paneli, altta mobil yön tuşları */
+:root{color-scheme:light dark;--bg:light-dark(#e9eef5,#111722);--box:#1a2336;--ink:light-dark(#14213d,#eef2f8);--acc:#f4c430;--grn:#7cc96a}
+:root{--chrome:120px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 Nunito,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px}
+#cab{position:relative;background:var(--box);border-radius:22px;padding:12px 12px 14px;box-shadow:0 18px 40px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.08);display:flex;flex-direction:column;gap:8px;align-items:center}
+#hud{display:flex;justify-content:space-between;align-items:baseline;width:100%;color:#fff;font-weight:800;font-size:15px;padding:0 4px;gap:10px;flex-wrap:wrap}
+#hud b{color:var(--acc);font-family:'Lilita One',sans-serif;font-weight:400;font-size:18px}
+#who{color:#bcd0ff;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+canvas{display:block;border-radius:12px;width:min(92vw,calc((100vh - var(--chrome))*440/600));width:min(94vw,calc((100dvh - var(--chrome))*440/600));height:auto;touch-action:none}
+#pad{display:none;width:min(100%,440px);grid-template-columns:1fr 1.5fr 1fr;grid-template-rows:76px 44px;gap:8px;padding:0 6px max(6px,env(safe-area-inset-bottom))}
+#pad button{border:0;border-radius:16px;background:#2c3b5c;color:#fff;font-size:26px;font-weight:800;touch-action:none;-webkit-tap-highlight-color:transparent;box-shadow:0 4px 0 #1a2438;transition:transform .05s}
+#pad .side{grid-row:1/3}#pad .up{grid-column:2;background:#3a5a2e;box-shadow:0 4px 0 #22371a;font-size:30px}#pad .down{grid-column:2;grid-row:2;font-size:18px}
+#pad button.on{transform:translateY(3px);box-shadow:0 1px 0 #1a2438;background:#4a6aa8}#pad .up.on{background:#5a8a45}
+@media (hover:none),(pointer:coarse){#pad{display:grid}:root{--chrome:250px}#wrap{justify-content:flex-start;padding-top:max(8px,env(safe-area-inset-top))}}
+@media (max-width:520px){#cab{padding:8px 8px 10px;border-radius:16px;gap:6px}#hud{font-size:14px}#ov{inset:40px 8px 10px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="cab">
+    <div id="hud"><span id="who">—</span><span>Skor <b id="sc">0</b></span><span id="hatS" title="Şapka = 1 can">🎩</span><span>En iyin <b id="bs">0</b></span></div>
+    <canvas id="c" width="440" height="600" aria-label="Oyun alanı"></canvas>
+    <style>
+    #ov{position:absolute;inset:48px 12px 14px;border-radius:12px;background:rgba(12,18,32,.86);display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:12px;padding:18px;color:#fff;text-align:center;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+    #ov>*{flex:none}
+    #ov.over .hint,#ov.over .sub{display:none}
+    @media (max-width:520px),(max-height:700px){#ov{gap:9px;padding:12px}#ov h1{font-size:30px}#lb li{padding:2px 0}#ov .hint{font-size:12px}}
+    #ov[hidden]{display:none}
+    #ov h1{font:400 clamp(34px,8vw,46px)/1 'Lilita One',sans-serif;color:var(--acc);margin:0;text-shadow:0 3px 0 #14213d}
+    #ov .sub{font-weight:800;color:#dfe7ff;margin:-4px 0 0}
+    #ov .res{font:400 24px/1.1 'Lilita One',sans-serif;color:#ff8a8a;margin:0}
+    #ov .hint{font-size:13px;color:#b9c4dc;margin:0;max-width:320px}
+    #nm{display:flex;gap:8px;width:100%;max-width:320px}
+    #nm input{flex:1;height:46px;border-radius:12px;border:2px solid #34466e;background:#0f1626;color:#fff;font:800 16px Nunito,sans-serif;padding:0 12px;user-select:text;-webkit-user-select:text}
+    #nm input:focus{outline:none;border-color:var(--acc)}
+    #nm button,#again{height:46px;border:0;border-radius:12px;background:var(--grn);color:#10240c;font:400 18px 'Lilita One',sans-serif;padding:0 18px;cursor:pointer}
+    #nm button:focus-visible,#again:focus-visible{outline:3px solid #fff}
+    #lb{width:100%;max-width:320px;background:#0f1626;border-radius:12px;padding:10px 12px;text-align:left}
+    #lb h2{font:400 18px 'Lilita One',sans-serif;color:var(--acc);margin:0 0 6px}
+    #lb ol{margin:0;padding:0;list-style:none;font-weight:800;font-size:15px}
+    #lb li{display:flex;gap:8px;padding:4px 0;border-top:1px solid #1f2b45}
+    #lb li:first-child{border-top:0}
+    #lb li .r{width:22px;color:#8fa0c4}
+    #lb li .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #lb li .s{color:var(--acc)}
+    #lb li.me{color:var(--grn)}
+    #lb .empty{color:#8fa0c4;font-size:14px;font-weight:600}
+    </style>
+    <div id="ov">
+      <h1>Zürafayı Yakala</h1>
+      <p class="sub">Burjuva Ömer Edition 🎩</p>
+      <p class="res" id="res" hidden></p>
+      <form id="nm" autocomplete="off"><input id="name" maxlength="16" placeholder="Kullanıcı adın" aria-label="Kullanıcı adı"><button type="submit">Başla</button></form>
+      <button id="again" hidden>Tekrar oyna</button>
+      <p class="hint" id="hint">Herkes kendi Ömer'iyle oynar. Şapkan 1 can: ilk çarpışmada şapka düşer, ikincide oyun sıfırlanır ve skorun tabloya yazılır. Bilgisayarda ok tuşları / WASD; telefonda ekranı kaydır ya da alttaki tuşlara basılı tut.</p>
+      <div id="lb"><h2>Skor tablosu</h2><ol id="lbl"><li class="empty">Yükleniyor…</li></ol></div>
+    </div>
+  </div>
+  <div id="pad">
+    <button data-d="l" class="side" aria-label="Sol">◀</button>
+    <button data-d="u" class="up" aria-label="İleri">▲</button>
+    <button data-d="r" class="side" aria-label="Sağ">▶</button>
+    <button data-d="d" class="down" aria-label="Geri">▼</button>
+  </div>
+</div>
+<script>
+{
+const C=40,COLS=11,ROWS=15,W=COLS*C,H=ROWS*C,START=14,GOAL=1,MEDIAN=8;
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const $hatS=$('hatS'),$sc=$('sc'),$bs=$('bs'),$who=$('who'),$ov=$('ov'),$name=$('name'),$nm=$('nm'),$again=$('again'),$res=$('res'),$lbl=$('lbl');
+const rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
+const lerp=(a,b,t)=>a+(b-a)*t;
+const CARS=['#e74c3c','#3498db','#9b59b6','#e67e22','#16a085','#ecf0f1','#2ecc71','#ff6fae'];
+const HIT=['Şapkasız Ömer dayanamadı!','Burjuvalar trafikten anlamaz.','Şoför: "Abi gözlüğün düştü!"','Şoförü yoktu, yürümek zorundaydı.','Ezildi ama sweatshirt kırışmadı.'];
+const GOT=['Yakaladın! Zürafa yine kaçtı…','Zürafa: "Bir dahakine kolay değil!"','Ömer zürafaya yetişti!','Zürafa yeni bir çayıra kaçtı…'];
+const TAUNT=['Yakalayamazsın burjuva!','Şoförünü mü çağırsan?','O gözlükle mi göreceksin beni?','Hiç yorulmadın mı?','Yetiş bakalım!'];
+const isRoad=r=>r>=2&&r<=13&&r!==MEDIAN;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+let me=store.get('zurafa-name')||'';$name.value=me;
+let hasHat=true,inv=0,state='menu',level=1,lanes={},player,gir,msg='',msgT=0,deadT=0,catchT=0,shake=0,hat=null,pending=null,flowers=[];
+let rows=[],localBest=+store.get('zurafa-best')||0;
+for(let i=0;i<26;i++)flowers.push({x:rand(4,W-4),y:rand(4,2*C-4),c:pick(['#fff','#ffd84d','#ff8fb1'])});
+
+/* ---------- skor tablosu (Supabase) ---------- */
+// Supabase ayarları: proje URL'si ve "anon / publishable" anahtar (herkese açık anahtardır, gizli değildir)
+const SUPABASE_URL='https://rrvkpydofycppzittroh.supabase.co';
+const SUPABASE_KEY='sb_publishable_5EqV_pOJHDYliC8ZLk44Mg_e3EPCvFM';
+const online=/^https:\/\//.test(SUPABASE_URL)&&SUPABASE_KEY.length>20;
+const H_={apikey:SUPABASE_KEY,'Content-Type':'application/json'};
+const meKey=()=>me.toLowerCase();
+let serverBest=0,lbErr=false;
+function myBest(){return Math.max(serverBest,localBest)}
+function renderLB(){
+  $lbl.textContent='';
+  if(!rows.length){const li=document.createElement('li');li.className='empty';
+    li.textContent=!online?'Skor tablosu henüz bağlanmadı; skorun bu cihazda tutuluyor.':lbErr?'Skor tablosuna ulaşılamadı. İnternetini kontrol et.':'Henüz skor yok. İlk sen ol!';$lbl.append(li);}
+  rows.forEach((r,i)=>{
+    const li=document.createElement('li');if(me&&r.id===meKey())li.className='me';
+    const a=document.createElement('span');a.className='r';a.textContent=(i+1)+'.';
+    const b=document.createElement('span');b.className='n';b.textContent=r.name;
+    const c=document.createElement('span');c.className='s';c.textContent=r.best;
+    li.append(a,b,c);$lbl.append(li);
+  });
+  $bs.textContent=me?myBest():0;
+}
+async function api(path,opt){
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),10000);
+  try{const r=await fetch(SUPABASE_URL+'/rest/v1/'+path,{...opt,headers:H_,signal:ctl.signal});if(!r.ok)throw new Error(r.status);return await r.json()}
+  finally{clearTimeout(t)}
+}
+async function loadLB(){
+  if(!online)return renderLB();
+  try{
+    const top=await api('scores?select=id,name,best&order=best.desc,at.asc&limit=10');
+    rows=(Array.isArray(top)?top:[]).map(v=>({id:String(v.id),name:String(v.name||'').slice(0,16),best:+v.best||0}));
+    if(me){const m=await api('scores?select=best&id=eq.'+encodeURIComponent(meKey()));serverBest=m&&m[0]?+m[0].best||0:0}
+    lbErr=false;
+  }catch(e){lbErr=true}
+  renderLB();
+}
+setInterval(()=>{if(state!=='play'&&!document.hidden)loadLB()},15000);
+async function saveScore(score){
+  if(score>localBest){localBest=score;store.set('zurafa-best',score)}
+  if(!online||!me)return;
+  try{const b=await api('rpc/submit_score',{method:'POST',body:JSON.stringify({p_name:me,p_score:score})});if(typeof b==='number')serverBest=b}catch(e){}
+  loadLB();
+}
+
+/* ---------- giriş / menü ---------- */
+function showMenu(over){
+  state=over?'over':'menu';$ov.hidden=false;$ov.classList.toggle('over',!!over);$ov.scrollTop=0;
+  $res.hidden=!over;$again.hidden=!over;
+  if(over){$res.textContent=`Skorun: ${level-1}`;setTimeout(()=>$again.focus(),50)}
+  else if(!matchMedia('(hover:none),(pointer:coarse)').matches)setTimeout(()=>$name.focus(),50);
+  renderLB();loadLB();
+}
+$nm.addEventListener('submit',e=>{
+  e.preventDefault();
+  const n=$name.value.replace(/\s+/g,' ').trim().slice(0,16);
+  if(!n){$name.focus();return}
+  me=n;store.set('zurafa-name',me);$who.textContent='🎩 '+me;newGame();
+});
+$again.addEventListener('click',()=>{if(me)newGame()});
+
+/* ---------- oyun ---------- */
+function buildLanes(){
+  lanes={};
+  for(let r=2;r<=13;r++){
+    if(!isRoad(r))continue;
+    const dir=r%2?1:-1,speed=Math.min(330,rand(45,85)*(1+0.14*(level-1)));
+    const maxN=Math.min(4,1+Math.floor(level/2)),n=1+Math.floor(Math.random()*maxN),span=W+240,cars=[];
+    for(let i=0;i<n;i++){
+      const truck=level>=3&&Math.random()<0.3;
+      cars.push({x:-120+i*(span/n)+rand(0,span/n*0.35),w:truck?92:54,truck,color:pick(CARS)});
+    }
+    lanes[r]={dir,speed,cars,span};
+  }
+}
+function resetPlayer(){player={col:5,row:START,x:5*C,y:START*C,fx:5*C,fy:START*C,t:1,face:1};pending=null}
+function resetGir(){gir={x:rand(60,W-60),dir:Math.random()<.5?-1:1,phase:0,jump:null,cd:0,wander:0,say:'',sayT:0,taunted:false}}
+function say(t,d){msg=t;msgT=d||1.8}
+function newGame(){level=1;hasHat=true;inv=0;buildLanes();resetPlayer();resetGir();hat=null;deadT=catchT=0;state='play';$ov.hidden=true;$who.textContent='🎩 '+me;cv.focus&&document.activeElement&&document.activeElement.blur();say('Zürafaya yetiş!',1.4)}
+
+function tryMove(dc,dr){
+  if(state!=='play'||deadT>0||catchT>0)return;
+  if(player.t<1){pending=[dc,dr];return}
+  const nc=player.col+dc,nr=player.row+dr;
+  if(nc<0||nc>=COLS||nr<GOAL||nr>START)return;
+  player.fx=player.x;player.fy=player.y;player.col=nc;player.row=nr;player.t=0;
+  if(dc)player.face=dc;
+}
+const KEYS={ArrowUp:[0,-1],w:[0,-1],W:[0,-1],ArrowDown:[0,1],s:[0,1],S:[0,1],ArrowLeft:[-1,0],a:[-1,0],A:[-1,0],ArrowRight:[1,0],d:[1,0],D:[1,0]};
+addEventListener('keydown',e=>{
+  if(e.target&&e.target.tagName==='INPUT')return;
+  if(state==='play'&&KEYS[e.key]){e.preventDefault();tryMove(...KEYS[e.key])}
+  else if(state==='over'&&(e.key===' '||e.key==='Enter')&&me&&document.activeElement!==$again){e.preventDefault();newGame()}
+});
+const DIRS={u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]};
+// basılı tutunca tekrar eden yön tuşları
+document.querySelectorAll('#pad button').forEach(b=>{
+  let t1=0,t2=0;
+  const stop=()=>{clearTimeout(t1);clearInterval(t2);b.classList.remove('on')};
+  b.addEventListener('pointerdown',e=>{
+    e.preventDefault();stop();b.classList.add('on');
+    try{b.setPointerCapture(e.pointerId)}catch(_){}
+    if(state==='over'&&me&&b.dataset.d==='u'){newGame();return}
+    tryMove(...DIRS[b.dataset.d]);
+    t1=setTimeout(()=>{t2=setInterval(()=>tryMove(...DIRS[b.dataset.d]),130)},230);
+  });
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,stop));
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+});
+let sw=null;
+cv.addEventListener('pointerdown',e=>{sw={x:e.clientX,y:e.clientY}});
+cv.addEventListener('pointerup',e=>{
+  if(!sw||state!=='play'){sw=null;return}
+  const dx=e.clientX-sw.x,dy=e.clientY-sw.y;sw=null;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<24)tryMove(0,-1);
+  else if(Math.abs(dx)>Math.abs(dy))tryMove(dx>0?1:-1,0);else tryMove(0,dy>0?1:-1);
+});
+
+function update(dt){
+  for(const r in lanes){const L=lanes[r];for(const c of L.cars){c.x+=L.dir*L.speed*dt;if(L.dir>0&&c.x>W+120)c.x-=L.span;if(L.dir<0&&c.x+c.w<-120)c.x+=L.span}}
+  if(msgT>0)msgT-=dt;if(shake>0)shake-=dt;
+  if(hat){hat.x+=hat.vx*dt;hat.y+=hat.vy*dt;hat.vy+=900*dt;hat.r+=hat.vr*dt;if(hat.y>H+40)hat=null}
+  if(state!=='play')return;
+  updateGir(dt);
+  if(deadT>0){deadT-=dt;if(deadT<=0)showMenu(true);return}
+  if(catchT>0){catchT-=dt;if(catchT<=0){level++;buildLanes();resetPlayer();resetGir()}return}
+  if(player.t<1){
+    player.t=Math.min(1,player.t+dt/0.1);
+    const e=1-(1-player.t)**2;player.x=lerp(player.fx,player.col*C,e);player.y=lerp(player.fy,player.row*C,e);
+    if(player.t>=1&&pending){const p=pending;pending=null;tryMove(...p)}
+  }
+  const pr=Math.round(player.y/C);
+  if(inv>0)inv-=dt;
+  if(isRoad(pr)&&inv<=0){for(const c of lanes[pr].cars){if(player.x+10<c.x+c.w-4&&player.x+C-10>c.x+4){die();return}}}
+  if(player.row===GOAL&&player.t>=1&&!gir.jump&&Math.abs(player.x+C/2-gir.x)<30){catchT=1.5;say(pick(GOT),1.5);gir.say='Ayy!';gir.sayT=1}
+}
+function die(){
+  shake=0.35;
+  if(hasHat){hasHat=false;inv=1.6;say('Şapkan düştü! Son şansın.',1.6);
+    hat={x:player.x+C/2,y:player.y+2,vx:rand(-140,140),vy:-420,r:0,vr:rand(-12,12)};
+    if(navigator.vibrate)try{navigator.vibrate(80)}catch(e){}
+    return}
+  deadT=1.2;say(pick(HIT),1.4);
+  if(navigator.vibrate)try{navigator.vibrate([60,40,120])}catch(e){}
+  saveScore(level-1);
+}
+function updateGir(dt){
+  const g=gir;g.cd-=dt;g.sayT-=dt;
+  if(catchT>0){g.phase+=dt*3;return}
+  if(g.jump){g.jump.t=Math.min(1,g.jump.t+dt/0.55);g.x=lerp(g.jump.from,g.jump.to,g.jump.t);g.phase+=dt*10;if(g.jump.t>=1)g.jump=null;return}
+  const px=player.x+C/2,dist=Math.abs(px-g.x),near=player.row<=5&&deadT<=0;
+  let sp;
+  if(near){
+    sp=Math.min(275,(70+22*level)*(player.row<=2?1:0.6));
+    g.dir=px<g.x?1:-1;
+    if(!g.taunted){g.taunted=true;g.say=pick(TAUNT);g.sayT=1.8}
+  }else{
+    g.taunted=false;sp=25+8*level;g.wander-=dt;
+    if(g.wander<=0){g.dir=Math.random()<.5?-1:1;g.wander=rand(1,2.5)}
+  }
+  g.x+=g.dir*sp*dt;
+  const mn=24,mx=W-24;
+  if(g.x<mn){g.x=mn;if(!near)g.dir=1}
+  if(g.x>mx){g.x=mx;if(!near)g.dir=-1}
+  if(near&&player.row<=2&&(g.x<=mn+2||g.x>=mx-2)&&dist<C*2.2&&level>=2&&g.cd<=0){
+    const to=g.x<W/2?rand(W*0.6,mx):rand(mn,W*0.4);
+    g.dir=to>g.x?1:-1;g.jump={from:g.x,to,t:0};g.cd=Math.max(1.2,4.5-0.35*level);g.say='Hop!';g.sayT=0.8;
+  }
+  g.phase+=dt*Math.max(3,sp/10);
+}
+
+/* ---------- çizim ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
+function drawBg(){
+  for(let r=0;r<ROWS;r++){
+    const y=r*C;
+    if(isRoad(r)){ctx.fillStyle='#3b4049';ctx.fillRect(0,y,W,C);
+      if(isRoad(r+1)){ctx.fillStyle='#d9d9d9';for(let x=6;x<W;x+=34)ctx.fillRect(x,y+C-2,18,3)}
+    }else{
+      ctx.fillStyle=r<=1?(r?'#7cc96a':'#86d174'):(r%2?'#5aae4c':'#62b754');ctx.fillRect(0,y,W,C);
+      ctx.fillStyle='rgba(0,0,0,.08)';for(let x=(r*13)%23;x<W;x+=23)ctx.fillRect(x,y+((x*7)%30)+4,2,5);
+    }
+  }
+  ctx.fillStyle='#2a2e35';ctx.fillRect(0,2*C,W,3);ctx.fillRect(0,MEDIAN*C-3,W,3);ctx.fillRect(0,(MEDIAN+1)*C,W,3);ctx.fillRect(0,START*C-3,W,3);
+  for(const f of flowers){ctx.fillStyle=f.c;ctx.beginPath();ctx.arc(f.x,f.y,2.2,0,7);ctx.fill()}
+}
+function drawCar(c,y,dir){
+  const x=c.x,w=c.w;
+  ctx.fillStyle='rgba(0,0,0,.25)';rr(x+3,y+30,w-4,6,3);ctx.fill();
+  ctx.fillStyle='#111';for(const wx of c.truck?[10,w-18,w/2-4]:[9,w-17]){rr(x+wx,y+5,9,4,2);ctx.fill();rr(x+wx,y+29,9,4,2);ctx.fill()}
+  ctx.fillStyle=c.color;rr(x,y+8,w,23,7);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.25)';rr(x+3,y+9,w-6,4,2);ctx.fill();
+  ctx.fillStyle='#bfe3ff';
+  if(c.truck){const cx=dir>0?x+w-24:x+4;rr(cx,y+11,20,17,3);ctx.fill();ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(dir>0?x+4:x+26,y+12,w-32,15)}
+  else{rr(x+14,y+11,w-28,17,4);ctx.fill();ctx.fillStyle=c.color;ctx.fillRect(x+w/2-2,y+11,4,17)}
+  ctx.fillStyle='#fff6a8';const fx=dir>0?x+w-3:x;ctx.fillRect(fx,y+11,3,4);ctx.fillRect(fx,y+24,3,4);
+  ctx.fillStyle='#ff4040';const bx=dir>0?x:x+w-3;ctx.fillRect(bx,y+11,3,4);ctx.fillRect(bx,y+24,3,4);
+}
+function drawTopHat(x,y,rot){
+  ctx.save();ctx.translate(x,y);ctx.rotate(rot);
+  ctx.fillStyle='#111';ctx.fillRect(-9,0,18,3);rr(-6,-11,12,12,2);ctx.fill();
+  ctx.fillStyle='#c0392b';ctx.fillRect(-6,-3,12,2.5);ctx.restore();
+}
+/* Ömer: kahverengi orta ayrık saç, yuvarlak tel gözlük, bıyık + keçi sakal, mavi sweatshirt */
+function drawPlayer(){
+  if((deadT>0&&Math.floor(deadT*12)%2)||(inv>0&&Math.floor(inv*10)%2))return;
+  const hop=player.t<1?Math.sin(player.t*Math.PI)*7:0,cx=player.x+C/2,cy=player.y+22-hop,f=player.face,o=f*0.8;
+  ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(cx,player.y+35,11,4,0,0,7);ctx.fill();
+  // sweatshirt
+  ctx.fillStyle='#2f8fd0';rr(cx-10,cy+2,20,13,6);ctx.fill();
+  ctx.strokeStyle='#5fb1e6';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(cx,cy+2,4,0.15*Math.PI,0.85*Math.PI);ctx.stroke();
+  // kafa
+  ctx.fillStyle='#efc3a0';ctx.beginPath();ctx.arc(cx,cy-5,8.5,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(cx-8.3,cy-4,1.8,2.6,0,0,7);ctx.ellipse(cx+8.3,cy-4,1.8,2.6,0,0,7);ctx.fill();
+  // saç: üst kapak + ortadan ayrık perçem
+  ctx.fillStyle='#3a2619';
+  ctx.beginPath();ctx.ellipse(cx,cy-10.5,9.6,5.6,0,Math.PI,2*Math.PI);ctx.fill();
+  ctx.fillRect(cx-9.6,cy-11,19.2,2.5);
+  ctx.beginPath();ctx.moveTo(cx-0.6+o,cy-12);ctx.quadraticCurveTo(cx-6+o,cy-11,cx-9.4,cy-6.5);ctx.lineTo(cx-9.6,cy-10.5);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(cx+0.6+o,cy-12);ctx.quadraticCurveTo(cx+6+o,cy-11,cx+9.4,cy-6.5);ctx.lineTo(cx+9.6,cy-10.5);ctx.closePath();ctx.fill();
+  // gözler + yuvarlak tel gözlük (belirgin)
+  ctx.fillStyle='rgba(185,200,255,.35)';ctx.beginPath();ctx.arc(cx-3.6+o,cy-5.2,3.4,0,7);ctx.arc(cx+3.6+o,cy-5.2,3.4,0,7);ctx.fill();
+  ctx.fillStyle='#1d1d1d';ctx.beginPath();ctx.arc(cx-3.6+o,cy-5,1.2,0,7);ctx.arc(cx+3.6+o,cy-5,1.2,0,7);ctx.fill();
+  ctx.strokeStyle='#4b5260';ctx.lineWidth=1.7;
+  ctx.beginPath();ctx.arc(cx-3.6+o,cy-5.2,3.4,0,7);ctx.stroke();
+  ctx.beginPath();ctx.arc(cx+3.6+o,cy-5.2,3.4,0,7);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx-0.4+o,cy-5.8);ctx.quadraticCurveTo(cx+o,cy-6.6,cx+0.4+o,cy-5.8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx-7+o,cy-5.6);ctx.lineTo(cx-8.6,cy-5);ctx.moveTo(cx+7+o,cy-5.6);ctx.lineTo(cx+8.6,cy-5);ctx.stroke();
+  ctx.strokeStyle='#d7dde6';ctx.lineWidth=0.7;
+  ctx.beginPath();ctx.arc(cx-3.6+o,cy-5.2,3.4,3.6,4.8);ctx.stroke();ctx.beginPath();ctx.arc(cx+3.6+o,cy-5.2,3.4,3.6,4.8);ctx.stroke();
+  ctx.fillStyle='rgba(150,120,255,.55)';ctx.fillRect(cx-5.2+o,cy-7.6,1.1,2.2);ctx.fillRect(cx+2+o,cy-7.6,1.1,2.2);
+  // bıyık + keçi sakal
+  ctx.fillStyle='#3a2619';
+  ctx.beginPath();ctx.moveTo(cx-4.2+o,cy-0.4);ctx.quadraticCurveTo(cx+o,cy-2.6,cx+4.2+o,cy-0.4);ctx.quadraticCurveTo(cx+o,cy-1.2,cx-4.2+o,cy-0.4);ctx.fill();
+  ctx.beginPath();ctx.moveTo(cx-3.6+o,cy+0.8);ctx.quadraticCurveTo(cx+o,cy+0.2,cx+3.6+o,cy+0.8);ctx.quadraticCurveTo(cx+3+o,cy+4.4,cx+o,cy+4.8);ctx.quadraticCurveTo(cx-3+o,cy+4.4,cx-3.6+o,cy+0.8);ctx.fill();
+  ctx.fillStyle='#d98c8c';ctx.fillRect(cx-1.6+o,cy+0.6,3.2,0.9);
+  // burjuva dokunuşu: hafif yan silindir şapka
+  if(hasHat)drawTopHat(cx+2*f,cy-14.5,0.18*f);
+}
+function drawHat(){if(hat)drawTopHat(hat.x,hat.y,hat.r)}
+function drawGir(){
+  const g=gir;let by=C+20;
+  if(g.jump)by-=Math.sin(g.jump.t*Math.PI)*36;
+  ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(g.x,C+37,18,4,0,0,7);ctx.fill();
+  ctx.save();ctx.translate(g.x,by);ctx.scale(g.dir,1);
+  const sw=Math.sin(g.phase)*4;
+  ctx.strokeStyle='#c98f1e';ctx.lineWidth=3;ctx.lineCap='round';
+  [[-12,sw],[-6,-sw],[6,sw],[12,-sw]].forEach(([lx,s])=>{ctx.beginPath();ctx.moveTo(lx,4);ctx.lineTo(lx+s,16);ctx.stroke()});
+  ctx.strokeStyle='#8b5a14';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-16,-1);ctx.quadraticCurveTo(-22,4,-21,10);ctx.stroke();
+  ctx.fillStyle='#f4c430';ctx.beginPath();ctx.moveTo(8,-4);ctx.lineTo(15,-3);ctx.lineTo(22,-38);ctx.lineTo(15,-39);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.ellipse(0,0,18,9,0,0,7);ctx.fill();
+  ctx.fillStyle='#b06d17';[[-8,-2,4],[2,2,3.5],[9,-3,3],[-1,-5,2.5],[-13,3,2.5],[16,-16,2.2],[18,-28,2],[13,-9,2]].forEach(([x,y,r])=>{ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()});
+  ctx.fillStyle='#f4c430';ctx.beginPath();ctx.ellipse(23,-40,8,5,0.25,0,7);ctx.fill();
+  ctx.strokeStyle='#8b5a14';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(18,-44);ctx.lineTo(17,-50);ctx.moveTo(22,-44);ctx.lineTo(22,-50);ctx.stroke();
+  ctx.fillStyle='#8b5a14';ctx.beginPath();ctx.arc(17,-50,1.8,0,7);ctx.arc(22,-50,1.8,0,7);ctx.fill();
+  ctx.fillStyle='#222';ctx.beginPath();ctx.arc(24,-42,1.4,0,7);ctx.fill();
+  ctx.restore();
+  if(g.sayT>0&&g.say){
+    ctx.font='800 12px Nunito,sans-serif';const tw=ctx.measureText(g.say).width+14;
+    const bx=Math.max(4,Math.min(W-tw-4,g.x-tw/2)),bY=Math.max(2,by-76);
+    ctx.fillStyle='#fff';rr(bx,bY,tw,20,8);ctx.fill();ctx.fillStyle='#1b2333';ctx.textAlign='left';ctx.fillText(g.say,bx+7,bY+14);
+  }
+}
+function banner(t,y,size,col){ctx.font=`${size}px 'Lilita One',sans-serif`;ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='#14213d';ctx.strokeText(t,W/2,y);ctx.fillStyle=col||'#fff';ctx.fillText(t,W/2,y)}
+function draw(){
+  ctx.save();if(shake>0)ctx.translate(rand(-4,4),rand(-4,4));
+  drawBg();
+  for(const r in lanes){const L=lanes[r];for(const c of L.cars)drawCar(c,r*C,L.dir)}
+  if(gir)drawGir();if(player)drawPlayer();drawHat();
+  ctx.restore();
+  if(state==='play'&&msgT>0){ctx.globalAlpha=Math.min(1,msgT*2);banner(msg,H/2+8,22,'#f4c430');ctx.globalAlpha=1}
+}
+let last=performance.now();
+buildLanes();resetGir();resetPlayer();showMenu(false);
+function loop(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  update(dt);draw();
+  $sc.textContent=Math.max(0,level-1);$hatS.style.opacity=hasHat?1:.2;
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
