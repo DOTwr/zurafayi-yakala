@@ -34,6 +34,8 @@ canvas{display:block;border-radius:12px;width:min(92vw,calc((100vh - var(--chrom
 @media (hover:none),(pointer:coarse){#pad{display:grid}:root{--chrome:270px}#wrap{justify-content:flex-start;padding-top:max(8px,env(safe-area-inset-top))}}
 @media (max-width:520px){#cab{padding:8px 8px 10px;border-radius:16px;gap:6px}#hud{font-size:14px}#ov{inset:40px 8px 10px}}
 #cr{font-size:13px;color:light-dark(#5b6b8c,#8fa0c4);letter-spacing:.2px;padding-bottom:max(4px,env(safe-area-inset-bottom))}#cr b{color:light-dark(#14213d,#dfe7ff)}
+html,body,button,canvas,#pad,#pad *,#cab,#hud,#cr,#ov,#sz{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#au input:not([type=checkbox]){-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -650,6 +652,11 @@ function backToGame(){
   say('Geri döndün. Kimseye söyleme!',1.6);
 }
 $szBack.addEventListener('click',backToGame);
+// iOS: uzun basınca yazı seçme / büyüteç / menü açılmasın (yazı kutuları hariç)
+const _isField=t=>{const el=t&&t.nodeType===1?t:t&&t.parentElement;return !!(el&&el.closest&&el.closest('input,textarea'))};
+document.addEventListener('selectstart',e=>{if(!_isField(e.target))e.preventDefault()});
+document.addEventListener('contextmenu',e=>{if(!_isField(e.target))e.preventDefault()});
+document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 let last=performance.now();
 buildLanes();resetGir();resetPlayer();showMenu(false);
 function loop(now){
