@@ -271,7 +271,8 @@ function buildLanes(){
 function resetPlayer(){player={col:5,row:START,x:5*C,y:START*C,fx:5*C,fy:START*C,t:1,face:1};pending=null}
 function resetGir(){gir={x:rand(60,W-60),dir:Math.random()<.5?-1:1,phase:0,jump:null,cd:0,wander:0,say:'',sayT:0,taunted:false}}
 function say(t,d){msg=t;msgT=d||1.8}
-function newGame(){level=1;hasHat=true;inv=0;buildLanes();resetPlayer();resetGir();hat=null;deadT=catchT=0;state='play';$ov.hidden=true;$who.textContent='🎩 '+me;document.activeElement&&document.activeElement.blur&&document.activeElement.blur();say('Zürafaya yetiş!',1.4)}
+let eggs={};
+function newGame(){level=1;hasHat=true;inv=0;eggs={girHat:false,taps:0,tapT:0,tea:false,still:0,night:false};buildLanes();resetPlayer();resetGir();hat=null;deadT=catchT=0;state='play';$ov.hidden=true;$who.textContent='🎩 '+me;document.activeElement&&document.activeElement.blur&&document.activeElement.blur();say('Zürafaya yetiş!',1.4)}
 
 function tryMove(dc,dr){
   if(state!=='play'||deadT>0||catchT>0)return;
@@ -307,10 +308,20 @@ cv.addEventListener('pointerdown',e=>{sw={x:e.clientX,y:e.clientY}});
 cv.addEventListener('pointerup',e=>{
   if(!sw||!(state==='play'||state==='maze'||state==='corr')){sw=null;return}
   const dx=e.clientX-sw.x,dy=e.clientY-sw.y;sw=null;
+  if(state==='play'&&Math.max(Math.abs(dx),Math.abs(dy))<12&&gir){
+    const r=cv.getBoundingClientRect(),cx=(e.clientX-r.left)*W/r.width,cy=(e.clientY-r.top)*H/r.height;
+    if(Math.abs(cx-gir.x)<34&&cy<2*C+4){girTap();return}
+  }
   const d=Math.max(Math.abs(dx),Math.abs(dy))<24?[0,-1]:Math.abs(dx)>Math.abs(dy)?[dx>0?1:-1,0]:[0,dy>0?1:-1];
   seqPush(d);move(...d);
 });
 
+function girTap(){
+  if(eggs.girHat){gir.say=pick(['Şapkam nasıl?','Artık biz de burjuvayız.','Dokunma şapkama!']);gir.sayT=1.4;return}
+  eggs.taps=eggs.tapT>0?eggs.taps+1:1;eggs.tapT=2.5;
+  gir.say=['Hı?','Ne var?','Gıdıklanıyorum!','Yeter ama!'][Math.min(eggs.taps-1,3)];gir.sayT=1;
+  if(eggs.taps>=5){eggs.girHat=true;gir.say='Ben de burjuvayım artık 🎩';gir.sayT=2.2;say('Burjuva zürafa açıldı!',1.8)}
+}
 function update(dt){
   for(const r in lanes){const L=lanes[r];for(const c of L.cars){c.x+=L.dir*L.speed*dt;if(L.dir>0&&c.x>W+120)c.x-=L.span;if(L.dir<0&&c.x+c.w<-120)c.x+=L.span}}
   if(msgT>0)msgT-=dt;if(shake>0)shake-=dt;
@@ -326,6 +337,12 @@ function update(dt){
     if(player.t>=1&&pending){const p=pending;pending=null;tryMove(...p)}
   }
   const pr=Math.round(player.y/C);
+  if(eggs.tapT>0)eggs.tapT-=dt;
+  // çay molası: orta çimende 8 sn kımıldamadan dur
+  if(player.row===MEDIAN&&player.t>=1&&!pending){eggs.still+=dt;
+    if(eggs.still>8&&!eggs.tea){eggs.tea=true;if(!hasHat){hasHat=true;say('Çay molası ☕ Şapkan geri geldi!',2)}else{inv=2;say('Çay molası ☕ Kafan rahatladı.',2)}}}
+  else eggs.still=0;
+  if(level>=11&&!eggs.night){eggs.night=true;say('Gece çöktü… 🌙',2)}
   if(inv>0)inv-=dt;
   if(isRoad(pr)&&inv<=0){for(const c of lanes[pr].cars){if(player.x+10<c.x+c.w-4&&player.x+C-10>c.x+4){die();return}}}
   if(player.row===GOAL&&player.t>=1&&!gir.jump&&Math.abs(player.x+C/2-gir.x)<30){catchT=1.5;say(pick(GOT),1.5);gir.say='Ayy!';gir.sayT=1}
@@ -450,6 +467,7 @@ function drawGir(){
   ctx.strokeStyle='#8b5a14';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(18,-44);ctx.lineTo(17,-50);ctx.moveTo(22,-44);ctx.lineTo(22,-50);ctx.stroke();
   ctx.fillStyle='#8b5a14';ctx.beginPath();ctx.arc(17,-50,1.8,0,7);ctx.arc(22,-50,1.8,0,7);ctx.fill();
   ctx.fillStyle='#222';ctx.beginPath();ctx.arc(24,-42,1.4,0,7);ctx.fill();
+  if(eggs.girHat)drawTopHat(21,-53,0.15);
   ctx.restore();
   if(g.sayT>0&&g.say){
     ctx.font='800 12px Nunito,sans-serif';const tw=ctx.measureText(g.say).width+14;
@@ -464,6 +482,19 @@ function draw(){
   drawBg();
   for(const r in lanes){const L=lanes[r];for(const c of L.cars)drawCar(c,r*C,L.dir)}
   if(gir)drawGir();if(player)drawPlayer();drawHat();
+  if(state==='play'&&player&&eggs.still>2.5){const tx=player.x+C-4,ty=player.y+24;
+    ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.moveTo(tx-4,ty-8);ctx.lineTo(tx+4,ty-8);ctx.lineTo(tx+3,ty+4);ctx.lineTo(tx-3,ty+4);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#b5401a';ctx.fillRect(tx-3,ty-4,6,7);ctx.fillStyle='#e9e2d0';ctx.fillRect(tx-6,ty+4,12,2);
+    ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.2;const st=performance.now()/300;
+    for(const o of [-2,2]){ctx.beginPath();ctx.moveTo(tx+o,ty-10);ctx.quadraticCurveTo(tx+o+Math.sin(st+o)*3,ty-14,tx+o,ty-19);ctx.stroke()}}
+  if(eggs.night&&player){
+    ctx.save();ctx.globalCompositeOperation='source-over';
+    const px=player.x+C/2,py=player.y+C/2,g=ctx.createRadialGradient(px,py,40,px,py,190);
+    g.addColorStop(0,'rgba(5,8,22,0)');g.addColorStop(1,'rgba(5,8,22,.86)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    ctx.globalCompositeOperation='lighter';
+    for(const r in lanes){const L=lanes[r];for(const c of L.cars){const fx=L.dir>0?c.x+c.w:c.x,fy=r*C+C/2,lg=ctx.createRadialGradient(fx,fy,2,fx+L.dir*50,fy,70);
+      lg.addColorStop(0,'rgba(255,240,170,.35)');lg.addColorStop(1,'rgba(255,240,170,0)');ctx.fillStyle=lg;ctx.beginPath();ctx.moveTo(fx,fy);ctx.lineTo(fx+L.dir*110,fy-26);ctx.lineTo(fx+L.dir*110,fy+26);ctx.closePath();ctx.fill()}}
+    ctx.restore();}
   ctx.restore();
   if(state==='play'&&msgT>0){ctx.globalAlpha=Math.min(1,msgT*2);banner(msg,H/2+8,22,'#f4c430');ctx.globalAlpha=1}
 }
