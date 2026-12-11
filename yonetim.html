@@ -15,10 +15,10 @@ h1{font:400 30px/1.1 'Lilita One',sans-serif;color:var(--acc);margin:8px 0 4px}
 .sub{color:var(--mut);margin:0 0 18px}
 .card{background:var(--box);border-radius:16px;padding:16px;margin-bottom:14px}
 label{display:block;font-weight:800;margin:0 0 6px}
-input[type=email],textarea{width:100%;border-radius:12px;border:2px solid #34466e;background:#0f1626;color:#fff;font:600 16px Nunito,sans-serif;padding:12px}
+input:not([type=file]),textarea{width:100%;border-radius:12px;border:2px solid #34466e;background:#0f1626;color:#fff;font:600 16px Nunito,sans-serif;padding:12px;margin-bottom:8px}
 textarea{min-height:110px;resize:vertical}
 input:focus,textarea:focus{outline:none;border-color:var(--acc)}
-button,.file{display:inline-flex;align-items:center;justify-content:center;min-height:46px;border:0;border-radius:12px;background:var(--grn);color:#10240c;font:400 18px 'Lilita One',sans-serif;padding:0 18px;cursor:pointer;margin-top:10px}
+button,.file{display:inline-flex;align-items:center;justify-content:center;min-height:46px;border:0;border-radius:12px;background:var(--grn);color:#10240c;font:400 18px 'Lilita One',sans-serif;padding:0 18px;cursor:pointer;margin-top:4px;position:relative}
 button.sec,.file{background:#2c3b5c;color:#fff}
 button:disabled{opacity:.5;cursor:default}
 button:focus-visible,.file:focus-within{outline:3px solid #fff}
@@ -36,13 +36,15 @@ button:focus-visible,.file:focus-within{outline:3px solid #fff}
   <h1>Hazine yönetimi</h1>
   <p class="sub">Labirentin sonundaki gizli çerçevede ne görüneceğini buradan ayarlarsın.</p>
 
-  <section class="card" id="login" hidden>
-    <label for="em">E-posta</label>
-    <input type="email" id="em" autocomplete="email" placeholder="ornek@gmail.com">
-    <button id="send">Giriş bağlantısı gönder</button>
-    <div class="msg" id="lmsg"></div>
-    <p class="small">E-postana gelen bağlantıya bu cihazdan tıkla, buraya giriş yapmış olarak dönersin.</p>
-  </section>
+  <form class="card" id="login" hidden autocomplete="on">
+    <label for="un">Kullanıcı adı</label>
+    <input id="un" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="16">
+    <label for="pw">Şifre</label>
+    <input id="pw" name="password" type="password" autocomplete="current-password" maxlength="72">
+    <button id="go" type="submit">Giriş yap</button>
+    <div class="msg" id="lmsg" role="alert"></div>
+    <p class="small">Oyundaki hesabınla giriş yap. Oyunda giriş yaptıysan burada otomatik açılır.</p>
+  </form>
 
   <section id="edit" hidden>
     <div class="card">
@@ -52,85 +54,103 @@ button:focus-visible,.file:focus-within{outline:3px solid #fff}
     <div class="card">
       <label>Fotoğraf</label>
       <div class="row">
-        <label class="file">Fotoğraf seç<input type="file" id="fi" accept="image/jpeg,image/png,image/webp"></label>
+        <label class="file">Fotoğraf seç<input type="file" id="fi" accept="image/*"></label>
         <button class="sec" id="rm" type="button">Fotoğrafı kaldır</button>
       </div>
       <img id="prev" alt="Seçili fotoğraf" hidden>
       <p class="small">Fotoğraf yüklenmeden önce küçültülür ve konum bilgisi gibi gizli verileri silinir.</p>
     </div>
-    <div class="row"><button id="save">Kaydet</button><button class="sec" id="out" type="button">Çıkış</button></div>
-    <div class="msg" id="smsg"></div>
+    <div class="row"><button id="save" type="button">Kaydet</button><button class="sec" id="out" type="button">Çıkış</button></div>
+    <div class="msg" id="smsg" role="status"></div>
   </section>
   <p class="small" id="who"></p>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script>
 {
 const URL_='https://rrvkpydofycppzittroh.supabase.co',KEY='sb_publishable_5EqV_pOJHDYliC8ZLk44Mg_e3EPCvFM';
 const $=id=>document.getElementById(id);
-const sb=supabase.createClient(URL_,KEY,{auth:{persistSession:true,detectSessionInUrl:true,flowType:'pkce'}});
-let blob=null,removePhoto=false,current=null;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let token=store.get('zurafa-token')||'',foto=null;
 
+async function api(path,opt){
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),20000);
+  try{
+    const r=await fetch(URL_+'/rest/v1/'+path,{...opt,headers:{apikey:KEY,'Content-Type':'application/json'},signal:ctl.signal});
+    const txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null}catch(e){}
+    if(!r.ok)throw new Error((j&&j.message)||('Hata '+r.status));
+    return j;
+  }catch(e){if(e.name==='AbortError')throw new Error('Sunucu yanıt vermedi');throw e}
+  finally{clearTimeout(t)}
+}
+const rpc=(f,b)=>api('rpc/'+f,{method:'POST',body:JSON.stringify(b)});
 function msg(el,t,cls){el.textContent=t;el.className='msg '+(cls||'')}
 $('tx').addEventListener('input',()=>{$('cnt').textContent=$('tx').value.length+'/600'});
 
 async function show(){
-  const {data:{session}}=await sb.auth.getSession();
-  $('login').hidden=!!session;$('edit').hidden=!session;
-  $('who').textContent=session?'Giriş: '+session.user.email:'';
-  if(session)load();
+  let ok=false,name='';
+  if(token){
+    try{const me=await rpc('ben',{p_token:token});if(me&&me.name){name=me.name;ok=await rpc('yonetici_mi',{p_token:token})===true}else{token='';store.set('zurafa-token','')}}
+    catch(e){msg($('lmsg'),'Bağlantı sorunu: '+e.message,'err')}
+  }
+  $('login').hidden=ok;$('edit').hidden=!ok;
+  $('who').textContent=name?'Giriş: '+name+(ok?' (yönetici)':''):'';
+  if(name&&!ok)msg($('lmsg'),name+' hesabının bu paneli kullanma yetkisi yok.','err');
+  if(ok)load();
 }
 async function load(){
-  const {data,error}=await sb.from('surpriz').select('yazi,foto').eq('id',1).maybeSingle();
-  if(error){msg($('smsg'),'Mevcut içerik okunamadı: '+error.message,'err');return}
-  current=data||{};$('tx').value=current.yazi||'';$('cnt').textContent=$('tx').value.length+'/600';
-  if(current.foto){$('prev').src=current.foto;$('prev').hidden=false}
+  try{
+    const r=await api('surpriz?select=yazi,foto&id=eq.1');const cur=(r&&r[0])||{};
+    $('tx').value=cur.yazi||'';$('cnt').textContent=$('tx').value.length+'/600';
+    foto=typeof cur.foto==='string'&&cur.foto.startsWith('data:image/jpeg;base64,')?cur.foto:null;
+    if(foto){$('prev').src=foto;$('prev').hidden=false}else $('prev').hidden=true;
+  }catch(e){msg($('smsg'),'Mevcut içerik okunamadı: '+e.message,'err')}
 }
-$('send').addEventListener('click',async()=>{
-  const em=$('em').value.trim();if(!em){$('em').focus();return}
-  $('send').disabled=true;msg($('lmsg'),'Gönderiliyor…');
-  const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname}});
-  $('send').disabled=false;
-  msg($('lmsg'),error?'Gönderilemedi: '+error.message:'Bağlantı gönderildi. E-postanı kontrol et (spam klasörüne de bak).',error?'err':'ok');
+$('login').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const n=$('un').value.trim(),p=$('pw').value;
+  if(!n||!p){msg($('lmsg'),'Kullanıcı adı ve şifreyi yaz.','err');return}
+  $('go').disabled=true;msg($('lmsg'),'Giriş yapılıyor…');
+  try{const r=await rpc('giris',{p_name:n,p_pass:p});token=r.token;store.set('zurafa-token',token);store.set('zurafa-name',r.name);$('pw').value='';msg($('lmsg'),'');await show()}
+  catch(err){msg($('lmsg'),err.message,'err')}
+  $('go').disabled=false;
 });
-$('out').addEventListener('click',async()=>{await sb.auth.signOut();show()});
+let outArmed=0;
+$('out').addEventListener('click',async()=>{
+  if(Date.now()-outArmed>4000){outArmed=Date.now();$('out').textContent='Emin misin? Tekrar bas';setTimeout(()=>{$('out').textContent='Çıkış'},4000);return}
+  const t=token;token='';store.set('zurafa-token','');store.set('zurafa-name','');
+  try{await rpc('cikis',{p_token:t})}catch(e){}
+  $('out').textContent='Çıkış';show();
+});
 
 // fotoğrafı küçült + yeniden çiz (EXIF/konum verisi silinir)
 async function shrink(file){
-  const bmp=await createImageBitmap(file,{imageOrientation:'from-image'}).catch(()=>null);
-  const src=bmp||await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(file)});
-  const w=src.width,h=src.height,s=Math.min(1,1400/Math.max(w,h));
-  const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
-  c.getContext('2d').drawImage(src,0,0,c.width,c.height);
-  return await new Promise(r=>c.toBlob(r,'image/jpeg',0.85));
+  let src;
+  try{src=await createImageBitmap(file,{imageOrientation:'from-image'})}
+  catch(e){src=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(file)})}
+  const w=src.width,h=src.height;
+  for(const [mx,q] of [[1200,.82],[1000,.75],[800,.7],[640,.65]]){
+    const s=Math.min(1,mx/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
+    c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+    const d=c.toDataURL('image/jpeg',q);
+    if(d.length<=1400000)return d;
+  }
+  throw new Error('çok büyük');
 }
 $('fi').addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f)return;
   msg($('smsg'),'Fotoğraf hazırlanıyor…');
-  try{blob=await shrink(f);removePhoto=false;$('prev').src=URL.createObjectURL(blob);$('prev').hidden=false;msg($('smsg'),'Fotoğraf hazır. Kaydet\'e bas.')}
-  catch(err){blob=null;msg($('smsg'),'Bu fotoğraf açılamadı. JPEG veya PNG dene.','err')}
+  try{foto=await shrink(f);$('prev').src=foto;$('prev').hidden=false;msg($('smsg'),'Fotoğraf hazır. Kaydet\'e bas.')}
+  catch(err){msg($('smsg'),'Bu fotoğraf açılamadı. Başka bir fotoğraf dene.','err')}
 });
-$('rm').addEventListener('click',()=>{blob=null;removePhoto=true;$('prev').hidden=true;$('fi').value='';msg($('smsg'),'Fotoğraf kaldırılacak. Kaydet\'e bas.')});
-
+$('rm').addEventListener('click',()=>{foto=null;$('prev').hidden=true;$('fi').value='';msg($('smsg'),'Fotoğraf kaldırılacak. Kaydet\'e bas.')});
 $('save').addEventListener('click',async()=>{
   $('save').disabled=true;msg($('smsg'),'Kaydediliyor…');
   try{
-    let foto=removePhoto?null:(current&&current.foto)||null;
-    if(blob){
-      const path='hazine-'+Date.now()+'.jpg';
-      const up=await sb.storage.from('surpriz').upload(path,blob,{contentType:'image/jpeg',upsert:false});
-      if(up.error)throw up.error;
-      foto=sb.storage.from('surpriz').getPublicUrl(path).data.publicUrl;
-    }
-    const {data:upd,error}=await sb.from('surpriz').update({yazi:$('tx').value.slice(0,600),foto,updated_at:new Date().toISOString()}).eq('id',1).select('id');
-    if(error)throw error;
-    if(!upd||!upd.length)throw new Error('izin yok');
-    current={yazi:$('tx').value,foto};blob=null;removePhoto=false;
+    await rpc('surpriz_kaydet',{p_token:token,p_yazi:$('tx').value.slice(0,600),p_foto:foto});
     msg($('smsg'),'Kaydedildi! Labirenti bitiren artık bunu görecek.','ok');
-  }catch(err){msg($('smsg'),'Kaydedilemedi: '+(err.message||err)+'. Bu hesabın yazma izni olmayabilir.','err')}
+  }catch(err){msg($('smsg'),'Kaydedilemedi: '+err.message,'err')}
   $('save').disabled=false;
 });
-sb.auth.onAuthStateChange(()=>show());
 show();
 }
 </script>
