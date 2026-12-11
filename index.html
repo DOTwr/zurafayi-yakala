@@ -633,8 +633,8 @@ async function reveal(){
   let d=null;
   try{const r=await api('surpriz?select=yazi,foto&id=eq.1');d=r&&r[0]}catch(e){}
   const txt=d&&typeof d.yazi==='string'?d.yazi.slice(0,600):'';
-  const pre=SUPABASE_URL+'/storage/v1/object/public/surpriz/';
-  const img=d&&typeof d.foto==='string'&&d.foto.startsWith(pre)&&/^[\w\-.]+$/.test(d.foto.slice(pre.length))?d.foto:'';
+  const J='data:image/jpeg;base64,';
+  const img=d&&typeof d.foto==='string'&&d.foto.startsWith(J)&&/^[A-Za-z0-9+/=]+$/.test(d.foto.slice(J.length))?d.foto:'';
   if(img){$szImg.src=img;$szImg.alt=txt||'Gizli fotoğraf';$szImg.hidden=false}
   $szTxt.textContent=txt||(img?'':'Burası şimdilik boş… Ama yolu bulan sendin!');
   if(token){if(img)rpc('hazine_bulundu',{p_token:token,p_kind:'foto'}).catch(()=>{});if(txt)rpc('hazine_bulundu',{p_token:token,p_kind:'yazi'}).catch(()=>{})}
