@@ -8,6 +8,12 @@
 <meta property="og:title" content="Zürafayı Yakala — Burjuva Ömer Edition">
 <meta property="og:description" content="Arabalara çarpmadan zürafaya yetiş, skor tablosunda yarış.">
 <meta name="theme-color" content="#1a2336">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zürafayı Yakala">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: eğlenceli, arcade, iki arkadaşın iç şakası
@@ -48,6 +54,11 @@ canvas{display:block;border-radius:12px;width:min(92vw,calc((100vh - var(--chrom
 @media (hover:none),(pointer:coarse){#pad{display:grid}:root{--chrome:270px}#wrap{justify-content:flex-start;padding-top:max(8px,env(safe-area-inset-top))}}
 @media (max-width:520px){#cab{padding:8px 8px 10px;border-radius:16px;gap:6px}#hud{font-size:14px}#ov{inset:40px 8px 10px}}
 #cr{font-size:13px;color:light-dark(#5b6b8c,#8fa0c4);letter-spacing:.2px;padding-bottom:max(4px,env(safe-area-inset-bottom))}#cr b{color:light-dark(#14213d,#dfe7ff)}#crM{color:inherit;text-decoration:underline dotted;text-underline-offset:3px;-webkit-tap-highlight-color:transparent}#crM:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:4px}
+#kur{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translate(-50%,140%);width:min(92vw,380px);z-index:60;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 12px;border-radius:16px;background:#14213d;color:#eef3ff;box-shadow:0 10px 30px rgba(0,0,0,.35);font:600 13.5px/1.3 Nunito,sans-serif;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#kur.on{transform:translate(-50%,0)}#kur[hidden]{display:none}#kur img{width:40px;height:40px;border-radius:10px;flex:none}
+#kur .kt{flex:1;min-width:0}#kur .kt>b{display:block;font-weight:800;font-size:14.5px}#kur small b{font-weight:800}#kur .kt small{display:block;opacity:.8;font-size:12.5px;margin-top:1px}
+#kur button{border:0;cursor:pointer;font:800 14px Nunito,sans-serif;-webkit-tap-highlight-color:transparent}
+#kurE{background:#f4c430;color:#14213d;border-radius:11px;padding:9px 13px}#kurX{background:none;color:#aab6d3;font-size:20px!important;padding:4px 6px;line-height:1}
 html,body,button,canvas,#pad,#pad *,#cab,#hud,#cr,#ov,#sz{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #au input:not([type=checkbox]){-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -172,6 +183,7 @@ html,body,button,canvas,#pad,#pad *,#cab,#hud,#cr,#ov,#sz{-webkit-user-select:no
     <button data-d="r" class="side" aria-label="Sağ">▶</button>
     <button data-d="d" class="down" aria-label="Geri">▼</button>
   </div>
+  <div id="kur" hidden role="dialog" aria-label="Oyunu indir"><img src="apple-touch-icon.png" alt=""><div class="kt"><b>Oyunu indirmek ister misin?</b><small id="kurT">Ana ekranına eklenir, internetsiz de oynarsın.</small></div><button id="kurE" type="button">İndir</button><button id="kurX" type="button" aria-label="Kapat">×</button></div>
   <footer id="cr">developed by <a id="crM" href="#" title="Tolgahan'a mail at (ad değişikliği vb.)"><b>Tolgahan</b></a></footer>
 </div>
 <script>
@@ -201,11 +213,18 @@ const SUPABASE_KEY='sb_publishable_5EqV_pOJHDYliC8ZLk44Mg_e3EPCvFM';
 const online=/^https:\/\//.test(SUPABASE_URL)&&SUPABASE_KEY.length>20;
 const H_={apikey:SUPABASE_KEY,'Content-Type':'application/json'};
 const meKey=()=>me.toLocaleLowerCase('tr').replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ı/g,'i').replace(/ö/g,'o').replace(/ş/g,'s').replace(/ü/g,'u').replace(/[âà]/g,'a').replace(/î/g,'i').replace(/û/g,'u').replace(/[^a-z0-9_]/g,'');
-let token=store.get('zurafa-token')||'',serverBest=0,lbErr=false,lbMode=store.get('zurafa-lb')==='a'?'a':'w';
+let token=store.get('zurafa-token')||'',serverBest=token?(+store.get('zurafa-best')||0):0,lbErr=false,lbMode=store.get('zurafa-lb')==='a'?'a':'w';
 function lbTabs(){document.querySelectorAll('#lb .lbt button').forEach(b=>b.classList.toggle('on',b.dataset.m===lbMode));document.getElementById('lbn').hidden=lbMode!=='w'}
 document.querySelectorAll('#lb .lbt button').forEach(b=>b.addEventListener('click',()=>{if(lbMode===b.dataset.m)return;lbMode=b.dataset.m;store.set('zurafa-lb',lbMode);lbTabs();rows=[];$lbl.innerHTML='<li class="empty">Yükleniyor…</li>';loadLB()}));
 lbTabs();
 function myBest(){return serverBest}
+function bestKaydet(b){serverBest=Math.max(0,+b||0);store.set('zurafa-best',String(serverBest))}
+// internetsiz oynanan en iyi skor: internet gelince gönderilir
+async function bekleyenGonder(){
+  const b=+store.get('zurafa-bekleyen')||0;if(!b||!token||!navigator.onLine)return;
+  try{const r=await rpc('skor_gonder',{p_token:token,p_score:b});store.set('zurafa-bekleyen','');if(typeof r==='number')bestKaydet(r);loadLB()}catch(e){}
+}
+addEventListener('online',()=>setTimeout(bekleyenGonder,800));
 function renderLB(){
   $lbl.textContent='';
   if(!rows.length){const li=document.createElement('li');li.className='empty';
@@ -236,7 +255,7 @@ async function loadLB(){
   try{
     const top=await api((lbMode==='w'?'haftalik':'scores')+'?select=id,name,best,found_text,found_photo&order=best.desc,at.asc&limit=10');
     rows=(Array.isArray(top)?top:[]).map(v=>({id:String(v.id),name:String(v.name||'').slice(0,16),best:+v.best||0,ft:!!v.found_text,fp:!!v.found_photo}));
-    if(token){const m=await rpc('ben',{p_token:token});if(m&&typeof m==='object'){serverBest=+m.best||0}}
+    if(token){const m=await rpc('ben',{p_token:token});if(m&&typeof m==='object'){bestKaydet(Math.max(+m.best||0,+store.get('zurafa-bekleyen')||0))}}
     lbErr=false;
   }catch(e){lbErr=true}
   renderLB();
@@ -245,7 +264,8 @@ setInterval(()=>{if(state!=='play'&&!document.hidden)loadLB()},15000);
 async function saveScore(score){
   if(!token)return;
   const once=HATS.filter(hatOk).length;
-  try{const b=await rpc('skor_gonder',{p_token:token,p_score:score});if(typeof b==='number')serverBest=b}catch(e){}
+  try{const b=await rpc('skor_gonder',{p_token:token,p_score:score});if(typeof b==='number')bestKaydet(b)}
+  catch(e){if(!navigator.onLine||/fetch|network|yanıt|Load failed/i.test(e.message||'')){store.set('zurafa-bekleyen',String(Math.max(score,+store.get('zurafa-bekleyen')||0)));if(score>serverBest)bestKaydet(score)}}
   const yeni=HATS.filter(hatOk).slice(once);
   if(yeni.length){const ad=yeni.map(h=>h.ad).join(', ');if(state==='over'&&!$res.hidden)$res.textContent+=` · Yeni şapka: ${ad} 🎉`;else if(deadT>0)yeniNot=ad;else say('Yeni şapka açıldı: '+ad+' 🎉',2)}
   loadLB();
@@ -401,6 +421,7 @@ $au.addEventListener('submit',async e=>{
   $auBtn.disabled=true;$auBtn.textContent='Bekle…';
   try{
     const r=await rpc(mode==='kay'?'kayit':'giris',{p_name:n,p_pass:p});
+    if(r.name!==me){store.set('zurafa-best','');store.set('zurafa-bekleyen','');serverBest=0}
     token=r.token;me=r.name;store.set('zurafa-token',token);store.set('zurafa-name',me);
     $pw.value=$pw2.value='';authView();loadLB();
   }catch(err){$aerr.textContent=err.message||'Bir sorun oldu, tekrar dene.'}
@@ -411,7 +432,7 @@ $again.addEventListener('click',()=>{if(token)newGame()});
 $('lo').addEventListener('click',()=>{$cf.hidden=false;$('cfN').focus()});
 $('cfN').addEventListener('click',()=>{$cf.hidden=true});
 $('cfY').addEventListener('click',async()=>{
-  const t=token;token='';me='';serverBest=0;store.set('zurafa-token','');store.set('zurafa-name','');
+  const t=token;token='';me='';serverBest=0;store.set('zurafa-token','');store.set('zurafa-name','');store.set('zurafa-best','');store.set('zurafa-bekleyen','');
   try{if(t)await rpc('cikis',{p_token:t})}catch(e){}
   $name.value='';setMode('gir');showMenu(false);
 });
@@ -419,8 +440,8 @@ $('cfY').addEventListener('click',async()=>{
 (async()=>{
   if(!token){authView();return}
   try{const m=await rpc('ben',{p_token:token});
-    if(m&&m.name){me=m.name;serverBest=+m.best||0;store.set('zurafa-name',me)}
-    else{token='';me='';store.set('zurafa-token','')}
+    if(m&&m.name){me=m.name;bestKaydet(Math.max(+m.best||0,+store.get('zurafa-bekleyen')||0));store.set('zurafa-name',me);bekleyenGonder()}
+    else{token='';me='';store.set('zurafa-token','');store.set('zurafa-best','');store.set('zurafa-bekleyen','')}
   }catch(e){/* çevrimdışı: kayıtlı adla devam */}
   if(state==='menu'||state==='over')showMenu(state==='over');
 })();
@@ -1191,12 +1212,34 @@ document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefaul
  el.addEventListener('click',e=>{e.preventDefault();const ad=(typeof me==='string'&&me)?me:'';
   const konu='Zürafayı Yakala – ad değişikliği',govde=`Merhaba Tolgahan,\n\nŞu anki kullanıcı adım: ${ad}\nYeni olmasını istediğim ad: \n\nTeşekkürler!`;
   location.href='mailto:'+m+'?subject='+encodeURIComponent(konu)+'&body='+encodeURIComponent(govde)})}
+/* ---------- indir (ana ekrana ekle) + internetsiz oynama ---------- */
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+const KUR={el:document.getElementById('kur'),olay:null,hazir:false,acik:false};
+{const ua=navigator.userAgent||'',ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),android=/Android/i.test(ua);
+ const kurulu=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ const uygIci=/Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|Snapchat|LinkedInApp|Twitter|; wv\)/i.test(ua);
+ const gec=+store.get('zurafa-kur')||0;  // kapatınca 14 gün sormaz
+ const sorma=kurulu||Date.now()<gec;
+ const goster=()=>{if(sorma||KUR.hazir)return;KUR.hazir=true};
+ if(!sorma&&ios){
+   if(uygIci){document.getElementById('kurT').textContent='Safari\'de aç → Paylaş ⬆︎ → “Ana Ekrana Ekle”.';document.getElementById('kurE').hidden=true}
+   else{document.getElementById('kurE').textContent='Nasıl?';document.getElementById('kurE').onclick=()=>{document.getElementById('kurT').innerHTML='Alttaki <b>Paylaş ⬆︎</b> simgesine bas → <b>“Ana Ekrana Ekle”</b>.';document.getElementById('kurE').hidden=true}}
+   setTimeout(goster,2500)}
+ addEventListener('beforeinstallprompt',e=>{if(!android)return;e.preventDefault();KUR.olay=e;if(!sorma&&!uygIci){document.getElementById('kurE').onclick=async()=>{const o=KUR.olay;if(!o)return;KUR.olay=null;kurKapa(false);try{await o.prompt()}catch(x){}};setTimeout(goster,1500)}});
+ addEventListener('appinstalled',()=>{store.set('zurafa-kur',String(Date.now()+3650*864e5));kurKapa(false)});
+ if(android&&!sorma&&uygIci){document.getElementById('kurT').textContent='Chrome\'da aç → ⋮ menü → “Uygulamayı yükle”.';document.getElementById('kurE').hidden=true;setTimeout(goster,2500)}
+}
+function kurKapa(hatirla){if(hatirla)store.set('zurafa-kur',String(Date.now()+14*864e5));KUR.hazir=false;KUR.acik=false;KUR.el.classList.remove('on');setTimeout(()=>{if(!KUR.acik)KUR.el.hidden=true},400)}
+document.getElementById('kurX').onclick=()=>kurKapa(true);
+function kurGuncelle(){const ae=document.activeElement,ist=KUR.hazir&&token&&(state==='menu'||state==='over')&&!document.querySelector('#gd:not([hidden])')&&!(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'));
+  if(ist&&!KUR.acik){KUR.acik=true;KUR.el.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>KUR.el.classList.add('on')))}
+  else if(!ist&&KUR.acik){KUR.acik=false;KUR.el.classList.remove('on');setTimeout(()=>{if(!KUR.acik)KUR.el.hidden=true},400)}}
 let last=performance.now();
 buildLanes();resetGir();resetPlayer();showMenu(false);
 function loop(now){
   const dt=Math.min(0.05,(now-last)/1000);last=now;
   update(dt);draw();
-  $sc.textContent=Math.max(0,level-1);{const sh=state==='play';if($gr.hidden===sh)$gr.hidden=!sh;{const ku=document.getElementById('kure'),km=state==='menu'||state==='over';if(ku.hidden===km)ku.hidden=!km}if(!sh&&gearOpen)gear(false);const oy=!(state==='menu'||state==='over');if(document.body.classList.contains('oyunda')!==oy)document.body.classList.toggle('oyunda',oy)}$hatS.style.opacity=hasHat?1:.2;
+  $sc.textContent=Math.max(0,level-1);{const sh=state==='play';if($gr.hidden===sh)$gr.hidden=!sh;{const ku=document.getElementById('kure'),km=state==='menu'||state==='over';if(ku.hidden===km)ku.hidden=!km}kurGuncelle();if(!sh&&gearOpen)gear(false);const oy=!(state==='menu'||state==='over');if(document.body.classList.contains('oyunda')!==oy)document.body.classList.toggle('oyunda',oy)}$hatS.style.opacity=hasHat?1:.2;
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
