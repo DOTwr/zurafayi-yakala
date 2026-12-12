@@ -245,7 +245,7 @@ function cihazIz(){if(izP)return izP;izP=(async()=>{try{
   try{const g=document.createElement('canvas').getContext('webgl');const d=g&&g.getExtension('WEBGL_debug_renderer_info');if(g)p.push(d?g.getParameter(d.UNMASKED_RENDERER_WEBGL)+'|'+g.getParameter(d.UNMASKED_VENDOR_WEBGL):g.getParameter(g.RENDERER),g.getParameter(g.MAX_TEXTURE_SIZE))}catch(e){}
   const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(p.join('§')));return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,40)
 }catch(e){return ''}})();return izP}
-function banKontrol(e){const m=(e&&e.message)||'';if(!/banlandı|Hile tespit/i.test(m))return false;
+function banKontrol(e){const m=(e&&e.message)||'';if(!/banlandı|Hile tespit|başka bir cihaza ait|Oturum geçersiz/i.test(m))return false;
   token='';me='';serverBest=0;oyunId=null;oyunP=null;['zurafa-token','zurafa-name','zurafa-best','zurafa-bekleyen'].forEach(k=>store.set(k,''));
   if(gearOpen)gear(false);udSifirla();brSifirla();showMenu(false);$aerr.textContent='⛔ '+m;return true}
 function oyunBasla(){oyunId=null;oyunP=null;if(!token)return;const tk=token;
