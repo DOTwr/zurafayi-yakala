@@ -708,8 +708,8 @@ document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefaul
   const CW=56,CH=35,H=()=>kz.clientHeight,Wd=()=>kz.clientWidth;
   const half=a=>{const r=a*Math.PI/180;return (Math.abs(Math.sin(r))*CW+Math.abs(Math.cos(r))*CH)/2};
   const floorC=a=>H()-6-half(a);           // merkez için zemin
-  let cx,cy,vx,vy,ang,av,sq,paused=false,last=performance.now();
-  function throwIt(){cx=Wd()+CW;ang=Math.random()*360;cy=floorC(ang)-10;vx=-(85+Math.random()*45);vy=-(100+Math.random()*30);av=-(220+Math.random()*160);sq=1}
+  let cx,cy,vx,vy,ang,av,yer,bekle=0,paused=false,last=performance.now();
+  function throwIt(){cx=Wd()+CW;ang=-20-Math.random()*40;cy=floorC(ang)-28;vx=-(75+Math.random()*30);vy=-(40+Math.random()*30);av=-(160+Math.random()*120);yer=false}
   throwIt();
   const hold=v=>()=>{paused=v};
   kap.addEventListener('pointerenter',hold(true));kap.addEventListener('pointerleave',hold(false));
@@ -717,21 +717,25 @@ document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefaul
   kap.addEventListener('focus',hold(true));kap.addEventListener('blur',hold(false));
   function step(now){
     const dt=Math.min(.04,(now-last)/1000);last=now;
-    if(still){cx=Wd()/2;ang=0;cy=floorC(0);sq=1}
+    if(still){cx=Wd()/2;ang=0;cy=floorC(0)}
+    else if(bekle>0){bekle-=dt;if(bekle<=0)throwIt()}
     else if(!paused){
-      vy+=640*dt;cx+=vx*dt;cy+=vy*dt;ang+=av*dt;
-      const f=floorC(ang);
-      if(cy>=f){cy=f;
-        const hit=Math.abs(vy);vy=-Math.min(125,hit*.6);
-        if(Math.abs(vy)<70)vy=-(70+Math.random()*45);       // tenekeyi çarpa çarpa zıplat
-        av=av*.65-(60+Math.random()*120)*(Math.random()<.8?1:-1); // takla, çoğunlukla sola
-        sq=.84;vx*=.97;if(vx>-70)vx=-(70+Math.random()*20);
+      cx+=vx*dt;
+      if(!yer){                                   // havada: ağır düşüş
+        vy+=900*dt;cy+=vy*dt;ang+=av*dt;
+        const f=floorC(ang);
+        if(cy>=f){cy=f;
+          if(vy>90){vy=-vy*.4;av=av*.7-(30+Math.random()*50)}  // tok bir çarpma, giderek azalır
+          else{yer=true;vy=0}
+        }
+      }else{                                      // yerde: teneke gibi yuvarlanarak gider
+        vx+=(-58-vx)*Math.min(1,dt*1.5);
+        av=vx/(CH/2)*57.3;ang+=av*dt;cy=floorC(ang);
       }
-      sq+=(1-sq)*Math.min(1,dt*12);
-      if(cx<-CW-40)throwIt();
+      if(cx<-CW-40){cx=-999;bekle=1.2+Math.random()*1.3}
     }
     kap.style.transform=`translate(${(cx-CW/2).toFixed(1)}px,${(cy-CH/2).toFixed(1)}px)`;
-    sal.style.transform=`rotate(${ang.toFixed(1)}deg) scale(${(2-sq).toFixed(3)},${sq.toFixed(3)})`;
+    sal.style.transform=`rotate(${ang.toFixed(1)}deg)`;
     const hgt=Math.max(0,floorC(ang)-cy),gs=Math.max(.35,1-hgt/40);
     gol.style.transform=`translateX(${(cx-24).toFixed(1)}px) scale(${gs.toFixed(2)})`;gol.style.opacity=(.25+.6*gs).toFixed(2);
     // konuşma balonu: kapsülün arkasında (sağında), kutunun içinde kalacak şekilde
