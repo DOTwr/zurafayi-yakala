@@ -109,8 +109,25 @@ html,body,button,canvas,#pad,#pad *,#cab,#hud,#cr,#ov,#sz{-webkit-user-select:no
     #hp button.on{border-color:var(--acc);color:#fff;background:#1a2438}
     #hp button:disabled{opacity:.55;cursor:default}
     #hp canvas{width:36px;height:28px;border-radius:0}
+    #gdB{height:46px;border:2px solid #f4c430;border-radius:12px;background:transparent;color:#f4c430;font:400 18px 'Lilita One',sans-serif;padding:0 18px;cursor:pointer}
+    #gd{position:absolute;inset:48px 12px 14px;z-index:6;border-radius:12px;background:rgba(12,18,32,.97);display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;padding:16px;color:#fff;text-align:center;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+    #gd[hidden]{display:none}#gd>*{flex:none}
+    #gd h2{font:400 30px/1 'Lilita One',sans-serif;color:var(--acc);margin:0;text-shadow:0 3px 0 #14213d}
+    #gdC{width:170px;height:170px;border-radius:50%;background:radial-gradient(circle at 50% 45%,#2c3b5c,#141d31 70%);box-shadow:inset 0 0 0 3px #34466e}
+    #gdA{margin:0;font:400 22px/1 'Lilita One',sans-serif}#gdS{margin:-4px 0 0;font-size:13px;color:#b9c4dc;font-weight:700}
+    #gd #hp{max-width:320px}
+    #gdK{height:46px;min-width:160px;border:0;border-radius:12px;background:var(--grn);color:#10240c;font:400 18px 'Lilita One',sans-serif;padding:0 18px;cursor:pointer}
+    @media (max-width:520px){#gd{inset:40px 8px 10px;padding:12px;gap:8px}#gdC{width:150px;height:150px}}
+    #hatS{cursor:pointer}
     #shr{height:46px;border:0;border-radius:12px;background:#5fb1e6;color:#0b1a2a;font:400 18px 'Lilita One',sans-serif;padding:0 18px;cursor:pointer}#shr[hidden]{display:none}
     </style>
+    <div id="gd" hidden role="dialog" aria-modal="true" aria-label="Gardırop">
+      <h2>Gardırop</h2>
+      <canvas id="gdC" width="340" height="340" aria-hidden="true"></canvas>
+      <p id="gdA">Silindir</p><p id="gdS"></p>
+      <div id="hp"></div>
+      <button type="button" id="gdK">Tamam</button>
+    </div>
     <div id="ov">
       <h1>Zürafayı Yakala</h1>
       <p class="sub">Burjuva Ömer Edition 🎩</p>
@@ -128,8 +145,7 @@ html,body,button,canvas,#pad,#pad *,#cab,#hud,#cr,#ov,#sz{-webkit-user-select:no
         <p class="hi">Hoş geldin, <b id="hiN"></b></p>
         <div class="row2"><button id="play">Başla</button><button id="again" hidden>Tekrar oyna</button><button type="button" class="ghost" id="lo">Çıkış yap</button></div>
         <button type="button" id="shr" hidden>📤 Skorunu paylaş</button>
-        <p class="hpL">Şapkanı seç (en iyi skorunla yenileri açılır)</p>
-        <div id="hp"></div>
+        <button type="button" id="gdB">🎩 Gardırop</button>
       </div>
       <div id="cf" class="cf" hidden role="alertdialog" aria-label="Çıkış onayı"><p>Çıkış yapmak istediğine emin misin? Tekrar oynamak için şifreni girmen gerekecek.</p><div class="row2"><button type="button" id="cfY" class="warn">Evet, çıkış yap</button><button type="button" id="cfN" class="ghost">Vazgeç</button></div></div>
       <p class="hint" id="hint">Herkes kendi Ömer'iyle oynar. Şapkan 1 can: ilk çarpışmada şapka düşer, ikincide oyun sıfırlanır ve skorun tabloya yazılır. Bilgisayarda ok tuşları / WASD; telefonda ekranı kaydır ya da alttaki tuşlara basılı tut.</p>
@@ -308,9 +324,26 @@ function renderHats(){
     b.title=ok?h.ad:`${h.ad}: en iyi skorun ${h.need} olunca açılır`;b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',h.id===cur);
     const c=document.createElement('canvas');c.width=72;c.height=56;const g=c.getContext('2d');g.scale(2,2);drawCap(g,18,19,0,h.id);
     const s=document.createElement('span');s.textContent=ok?h.ad:'🔒 '+h.need;
-    b.append(c,s);b.addEventListener('click',()=>{hatId=h.id;store.set('zurafa-sapka',h.id);SFX.tik();renderHats()});box.append(b);
+    b.append(c,s);b.addEventListener('click',()=>{hatId=h.id;store.set('zurafa-sapka',h.id);SFX.tik();renderHats();const nb=box.children[HATS.indexOf(h)];nb&&nb.focus()});box.append(b);
   }
+  if(typeof gdBilgi==='function'&&!$gd.hidden)gdBilgi();
 }
+/* ---------- gardırop ---------- */
+const $gd=document.getElementById('gd'),$gdC=document.getElementById('gdC'),gdg=$gdC.getContext('2d');let gdRaf=0;
+function gdCiz(now){
+  gdg.setTransform(1,0,0,1,0,0);gdg.clearRect(0,0,340,340);
+  const bob=Math.sin(now/380)*1.2;gdg.setTransform(6.3,0,0,6.3,170,206);
+  gdg.fillStyle='rgba(0,0,0,.3)';gdg.beginPath();gdg.ellipse(0,15.5,11,3.6,0,0,7);gdg.fill();
+  drawOmer(gdg,0,bob,1,curHat());
+  if(!$gd.hidden)gdRaf=requestAnimationFrame(gdCiz);
+}
+function gdBilgi(){const h=HATS.find(x=>x.id===curHat());document.getElementById('gdA').textContent=h.ad;
+  const sonraki=HATS.find(x=>!hatOk(x));document.getElementById('gdS').textContent=`En iyi skorun: ${myBest()}`+(sonraki?` · Sıradaki: ${sonraki.ad} (${sonraki.need})`:' · Hepsi açık! 👑')}
+function gdAc(){if(!(state==='menu'||state==='over')||!token)return;$gd.hidden=false;renderHats();cancelAnimationFrame(gdRaf);gdRaf=requestAnimationFrame(gdCiz);setTimeout(()=>{const b=$gd.querySelector('#hp button.on');b&&b.focus()},40)}
+function gdKapa(){if($gd.hidden)return;$gd.hidden=true;cancelAnimationFrame(gdRaf);const b=document.getElementById('gdB');b&&b.offsetParent&&b.focus()}
+document.getElementById('gdB').addEventListener('click',gdAc);
+document.getElementById('gdK').addEventListener('click',gdKapa);
+$hatS.addEventListener('click',gdAc);
 /* ---------- ses (WebAudio, dosya yok) ---------- */
 let sesAcik=store.get('zurafa-ses')!=='0',AC=null;
 function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC}
@@ -445,7 +478,7 @@ $gm.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
   if(a==='r')restart();
   else if(a==='m'){if(level>1)saveScore(level-1);showMenu(false)}});
 document.addEventListener('pointerdown',e=>{if(gearOpen&&!$gm.contains(e.target)&&e.target!==$gr){e.stopPropagation();e.preventDefault();gear(false)}},true);
-function newGame(){level=1;hasHat=true;inv=0;eggs={girHat:false,taps:0,tapT:0,tea:false,still:0,night:false};buildLanes();resetPlayer();resetGir();hat=null;deadT=catchT=0;state='play';$ov.hidden=true;$who.textContent='🎩 '+me;document.activeElement&&document.activeElement.blur&&document.activeElement.blur();say('Zürafaya yetiş!',1.4)}
+function newGame(){gdKapa();level=1;hasHat=true;inv=0;eggs={girHat:false,taps:0,tapT:0,tea:false,still:0,night:false};buildLanes();resetPlayer();resetGir();hat=null;deadT=catchT=0;state='play';$ov.hidden=true;$who.textContent='🎩 '+me;document.activeElement&&document.activeElement.blur&&document.activeElement.blur();say('Zürafaya yetiş!',1.4)}
 
 function tryMove(dc,dr){
   if(state!=='play'||deadT>0||catchT>0)return;
@@ -460,6 +493,7 @@ addEventListener('keydown',e=>{
   if(e.target&&e.target.tagName==='INPUT')return;
   if(e.key==='Escape'&&state==='play'&&catchT<=0&&deadT<=0){e.preventDefault();gear(!gearOpen);return}
   if(gearOpen)return;
+  if(!$gd.hidden){if(e.key==='Escape'){e.preventDefault();gdKapa()}return}
   if(KEYS[e.key]&&(state==='play'||state==='maze'||state==='corr')){e.preventDefault();if(!e.repeat)seqPush(KEYS[e.key]);move(...KEYS[e.key])}
   else if((e.key==='r'||e.key==='R')&&state==='play'&&!e.repeat){e.preventDefault();restart()}
   else if(state==='over'&&(e.key===' '||e.key==='Enter')&&token&&document.activeElement!==$again&&$cf.hidden){e.preventDefault();newGame()}
@@ -592,38 +626,42 @@ function drawTopHat(x,y,rot){drawCap(ctx,x,y,rot,'silindir')}
 /* Ömer: kahverengi orta ayrık saç, yuvarlak tel gözlük, bıyık + keçi sakal, mavi sweatshirt */
 function drawPlayer(){
   if((deadT>0&&Math.floor(deadT*12)%2)||(inv>0&&Math.floor(inv*10)%2))return;
-  const hop=player.t<1?Math.sin(player.t*Math.PI)*7:0,cx=player.x+C/2,cy=player.y+22-hop,f=player.face,o=f*0.8;
+  const hop=player.t<1?Math.sin(player.t*Math.PI)*7:0,cx=player.x+C/2,cy=player.y+22-hop,f=player.face;
   ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(cx,player.y+35,11,4,0,0,7);ctx.fill();
+  drawOmer(ctx,cx,cy,f,hasHat?curHat():null);
+}
+function drawOmer(g,cx,cy,f,hid){
+  const o=f*0.8;
   // sweatshirt
-  ctx.fillStyle='#2f8fd0';rr(cx-10,cy+2,20,13,6);ctx.fill();
-  ctx.strokeStyle='#5fb1e6';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(cx,cy+2,4,0.15*Math.PI,0.85*Math.PI);ctx.stroke();
+  g.fillStyle='#2f8fd0';rrg(g,cx-10,cy+2,20,13,6);g.fill();
+  g.strokeStyle='#5fb1e6';g.lineWidth=1.5;g.beginPath();g.arc(cx,cy+2,4,0.15*Math.PI,0.85*Math.PI);g.stroke();
   // kafa
-  ctx.fillStyle='#efc3a0';ctx.beginPath();ctx.arc(cx,cy-5,8.5,0,7);ctx.fill();
-  ctx.beginPath();ctx.ellipse(cx-8.3,cy-4,1.8,2.6,0,0,7);ctx.ellipse(cx+8.3,cy-4,1.8,2.6,0,0,7);ctx.fill();
+  g.fillStyle='#efc3a0';g.beginPath();g.arc(cx,cy-5,8.5,0,7);g.fill();
+  g.beginPath();g.ellipse(cx-8.3,cy-4,1.8,2.6,0,0,7);g.ellipse(cx+8.3,cy-4,1.8,2.6,0,0,7);g.fill();
   // saç: üst kapak + ortadan ayrık perçem
-  ctx.fillStyle='#3a2619';
-  ctx.beginPath();ctx.ellipse(cx,cy-10.5,9.6,5.6,0,Math.PI,2*Math.PI);ctx.fill();
-  ctx.fillRect(cx-9.6,cy-11,19.2,2.5);
-  ctx.beginPath();ctx.moveTo(cx-0.6+o,cy-12);ctx.quadraticCurveTo(cx-6+o,cy-11,cx-9.4,cy-6.5);ctx.lineTo(cx-9.6,cy-10.5);ctx.closePath();ctx.fill();
-  ctx.beginPath();ctx.moveTo(cx+0.6+o,cy-12);ctx.quadraticCurveTo(cx+6+o,cy-11,cx+9.4,cy-6.5);ctx.lineTo(cx+9.6,cy-10.5);ctx.closePath();ctx.fill();
+  g.fillStyle='#3a2619';
+  g.beginPath();g.ellipse(cx,cy-10.5,9.6,5.6,0,Math.PI,2*Math.PI);g.fill();
+  g.fillRect(cx-9.6,cy-11,19.2,2.5);
+  g.beginPath();g.moveTo(cx-0.6+o,cy-12);g.quadraticCurveTo(cx-6+o,cy-11,cx-9.4,cy-6.5);g.lineTo(cx-9.6,cy-10.5);g.closePath();g.fill();
+  g.beginPath();g.moveTo(cx+0.6+o,cy-12);g.quadraticCurveTo(cx+6+o,cy-11,cx+9.4,cy-6.5);g.lineTo(cx+9.6,cy-10.5);g.closePath();g.fill();
   // gözler + yuvarlak tel gözlük (belirgin)
-  ctx.fillStyle='rgba(185,200,255,.35)';ctx.beginPath();ctx.arc(cx-3.6+o,cy-5.2,3.4,0,7);ctx.arc(cx+3.6+o,cy-5.2,3.4,0,7);ctx.fill();
-  ctx.fillStyle='#1d1d1d';ctx.beginPath();ctx.arc(cx-3.6+o,cy-5,1.2,0,7);ctx.arc(cx+3.6+o,cy-5,1.2,0,7);ctx.fill();
-  ctx.strokeStyle='#4b5260';ctx.lineWidth=1.7;
-  ctx.beginPath();ctx.arc(cx-3.6+o,cy-5.2,3.4,0,7);ctx.stroke();
-  ctx.beginPath();ctx.arc(cx+3.6+o,cy-5.2,3.4,0,7);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(cx-0.4+o,cy-5.8);ctx.quadraticCurveTo(cx+o,cy-6.6,cx+0.4+o,cy-5.8);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(cx-7+o,cy-5.6);ctx.lineTo(cx-8.6,cy-5);ctx.moveTo(cx+7+o,cy-5.6);ctx.lineTo(cx+8.6,cy-5);ctx.stroke();
-  ctx.strokeStyle='#d7dde6';ctx.lineWidth=0.7;
-  ctx.beginPath();ctx.arc(cx-3.6+o,cy-5.2,3.4,3.6,4.8);ctx.stroke();ctx.beginPath();ctx.arc(cx+3.6+o,cy-5.2,3.4,3.6,4.8);ctx.stroke();
-  ctx.fillStyle='rgba(150,120,255,.55)';ctx.fillRect(cx-5.2+o,cy-7.6,1.1,2.2);ctx.fillRect(cx+2+o,cy-7.6,1.1,2.2);
+  g.fillStyle='rgba(185,200,255,.35)';g.beginPath();g.arc(cx-3.6+o,cy-5.2,3.4,0,7);g.arc(cx+3.6+o,cy-5.2,3.4,0,7);g.fill();
+  g.fillStyle='#1d1d1d';g.beginPath();g.arc(cx-3.6+o,cy-5,1.2,0,7);g.arc(cx+3.6+o,cy-5,1.2,0,7);g.fill();
+  g.strokeStyle='#4b5260';g.lineWidth=1.7;
+  g.beginPath();g.arc(cx-3.6+o,cy-5.2,3.4,0,7);g.stroke();
+  g.beginPath();g.arc(cx+3.6+o,cy-5.2,3.4,0,7);g.stroke();
+  g.beginPath();g.moveTo(cx-0.4+o,cy-5.8);g.quadraticCurveTo(cx+o,cy-6.6,cx+0.4+o,cy-5.8);g.stroke();
+  g.beginPath();g.moveTo(cx-7+o,cy-5.6);g.lineTo(cx-8.6,cy-5);g.moveTo(cx+7+o,cy-5.6);g.lineTo(cx+8.6,cy-5);g.stroke();
+  g.strokeStyle='#d7dde6';g.lineWidth=0.7;
+  g.beginPath();g.arc(cx-3.6+o,cy-5.2,3.4,3.6,4.8);g.stroke();g.beginPath();g.arc(cx+3.6+o,cy-5.2,3.4,3.6,4.8);g.stroke();
+  g.fillStyle='rgba(150,120,255,.55)';g.fillRect(cx-5.2+o,cy-7.6,1.1,2.2);g.fillRect(cx+2+o,cy-7.6,1.1,2.2);
   // bıyık + keçi sakal
-  ctx.fillStyle='#3a2619';
-  ctx.beginPath();ctx.moveTo(cx-4.2+o,cy-0.4);ctx.quadraticCurveTo(cx+o,cy-2.6,cx+4.2+o,cy-0.4);ctx.quadraticCurveTo(cx+o,cy-1.2,cx-4.2+o,cy-0.4);ctx.fill();
-  ctx.beginPath();ctx.moveTo(cx-3.6+o,cy+0.8);ctx.quadraticCurveTo(cx+o,cy+0.2,cx+3.6+o,cy+0.8);ctx.quadraticCurveTo(cx+3+o,cy+4.4,cx+o,cy+4.8);ctx.quadraticCurveTo(cx-3+o,cy+4.4,cx-3.6+o,cy+0.8);ctx.fill();
-  ctx.fillStyle='#d98c8c';ctx.fillRect(cx-1.6+o,cy+0.6,3.2,0.9);
-  // burjuva dokunuşu: hafif yan silindir şapka
-  if(hasHat){const id=curHat();drawCap(ctx,cx+2*f,cy-14.5+(id==='takke'?2.5:id==='tac'?.5:0),(id==='takke'?.1:.18)*f,id)}
+  g.fillStyle='#3a2619';
+  g.beginPath();g.moveTo(cx-4.2+o,cy-0.4);g.quadraticCurveTo(cx+o,cy-2.6,cx+4.2+o,cy-0.4);g.quadraticCurveTo(cx+o,cy-1.2,cx-4.2+o,cy-0.4);g.fill();
+  g.beginPath();g.moveTo(cx-3.6+o,cy+0.8);g.quadraticCurveTo(cx+o,cy+0.2,cx+3.6+o,cy+0.8);g.quadraticCurveTo(cx+3+o,cy+4.4,cx+o,cy+4.8);g.quadraticCurveTo(cx-3+o,cy+4.4,cx-3.6+o,cy+0.8);g.fill();
+  g.fillStyle='#d98c8c';g.fillRect(cx-1.6+o,cy+0.6,3.2,0.9);
+  // burjuva dokunuşu: hafif yan şapka
+  if(hid)drawCap(g,cx+2*f,cy-14.5+(hid==='takke'?2.5:hid==='tac'?.5:0),(hid==='takke'?.1:.18)*f,hid);
 }
 function drawHat(){if(hat)drawCap(ctx,hat.x,hat.y,hat.r,hat.id||'silindir')}
 function drawGir(){
