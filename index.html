@@ -224,12 +224,32 @@ function bestKaydet(b){serverBest=Math.max(0,+b||0);store.set('zurafa-best',Stri
 function bekleyenGonder(){store.set('zurafa-bekleyen','')}
 /* ---------- hile önleme: her oyun sunucuda kaydedilir, süreyi sunucu ölçer ---------- */
 let oyunId=null,oyunP=null,CEZA=[];
-function cihazId(){let c=store.get('zurafa-cihaz');if(!c){c=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));store.set('zurafa-cihaz',c)}return c}
+/* cihaz kimliği birden çok yerde saklanır (biri silinse diğerinden geri gelir) */
+const CK='zurafa-cihaz';
+function cerezAl(){const m=document.cookie.match(/(?:^|; )zy_c=([^;]+)/);return m?decodeURIComponent(m[1]):''}
+function cihazYaz(c){store.set(CK,c);try{document.cookie='zy_c='+encodeURIComponent(c)+';max-age=315360000;path=/;SameSite=Lax;Secure'}catch(e){}
+  try{const q=indexedDB.open('zy',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>{try{q.result.transaction('k','readwrite').objectStore('k').put(c,'c')}catch(e){}}}catch(e){}
+  try{caches.open('zy-kimlik').then(x=>x.put('/zy-kimlik',new Response(c))).catch(()=>{})}catch(e){}}
+function cihazId(){let c=store.get(CK)||cerezAl();if(!c){c=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2))}cihazYaz(c);return c}
+(async()=>{let c=store.get(CK)||cerezAl();
+  if(!c){try{c=await new Promise(ok=>{const q=indexedDB.open('zy',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>{try{const g=q.result.transaction('k').objectStore('k').get('c');g.onsuccess=()=>ok(g.result||'');g.onerror=()=>ok('')}catch(e){ok('')}};q.onerror=()=>ok('')})}catch(e){}}
+  if(!c){try{const r=await caches.match('/zy-kimlik');if(r)c=await r.text()}catch(e){}}
+  if(c)cihazYaz(c)})();
+/* cihaz izi: tarayıcı verisi silinse de aynı kalan donanım/ekran/çizim özellikleri */
+let izP=null;
+function cihazIz(){if(izP)return izP;izP=(async()=>{try{
+  const n=navigator,sc=screen,p=[n.userAgent,n.platform,n.language,(n.languages||[]).join(','),n.hardwareConcurrency,n.deviceMemory,n.maxTouchPoints,
+    sc.width+'x'+sc.height+'x'+sc.colorDepth,devicePixelRatio,Intl.DateTimeFormat().resolvedOptions().timeZone,new Date().getTimezoneOffset()];
+  try{const c=document.createElement('canvas');c.width=240;c.height=60;const g=c.getContext('2d');g.textBaseline='top';g.font='16px Arial';g.fillStyle='#f60';g.fillRect(100,1,62,20);
+    g.fillStyle='#069';g.fillText('Zürafa Ömer 🎩 ğüşiöç',2,15);g.fillStyle='rgba(102,204,0,.7)';g.fillText('Zürafa Ömer 🎩 ğüşiöç',4,17);p.push(c.toDataURL())}catch(e){}
+  try{const g=document.createElement('canvas').getContext('webgl');const d=g&&g.getExtension('WEBGL_debug_renderer_info');if(g)p.push(d?g.getParameter(d.UNMASKED_RENDERER_WEBGL)+'|'+g.getParameter(d.UNMASKED_VENDOR_WEBGL):g.getParameter(g.RENDERER),g.getParameter(g.MAX_TEXTURE_SIZE))}catch(e){}
+  const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(p.join('§')));return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,40)
+}catch(e){return ''}})();return izP}
 function banKontrol(e){const m=(e&&e.message)||'';if(!/banlandı|Hile tespit/i.test(m))return false;
   token='';me='';serverBest=0;oyunId=null;oyunP=null;['zurafa-token','zurafa-name','zurafa-best','zurafa-bekleyen'].forEach(k=>store.set(k,''));
   if(gearOpen)gear(false);udSifirla();brSifirla();showMenu(false);$aerr.textContent='⛔ '+m;return true}
 function oyunBasla(){oyunId=null;oyunP=null;if(!token)return;const tk=token;
-  oyunP=rpc('oyun_basla',{p_token:tk,p_cihaz:cihazId(),p_ua:(navigator.userAgent||'').slice(0,160)}).then(id=>{if(token===tk)oyunId=id;return id}).catch(e=>{banKontrol(e);return null})}
+  oyunP=cihazIz().then(iz=>rpc('oyun_basla',{p_token:tk,p_cihaz:cihazId(),p_ua:(navigator.userAgent||'').slice(0,160),p_iz:iz})).then(id=>{if(token===tk)oyunId=id;return id}).catch(e=>{banKontrol(e);return null})}
 function seviyeBildir(n){const tk=token,p=oyunP;if(!tk||!p)return;
   p.then(id=>{if(!id)return;const f=k=>rpc('seviye_gecti',{p_token:tk,p_oyun:id,p_seviye:n}).catch(()=>{if(k<3)setTimeout(()=>f(k+1),1500*(k+1))});f(0)})}
 addEventListener('online',()=>setTimeout(bekleyenGonder,800));
@@ -432,12 +452,13 @@ $au.addEventListener('submit',async e=>{
   }
   $auBtn.disabled=true;$auBtn.textContent='Bekle…';
   try{
-    const r=await rpc(mode==='kay'?'kayit':'giris',{p_name:n,p_pass:p,p_cihaz:cihazId()});
+    const r=await rpc(mode==='kay'?'kayit':'giris',{p_name:n,p_pass:p,p_cihaz:cihazId(),p_iz:await cihazIz()});
+    if(!r||r.hata||!r.token)throw new Error((r&&r.hata)||'Bir sorun oldu, tekrar dene.');
     if(r.name!==me){store.set('zurafa-best','');store.set('zurafa-bekleyen','');serverBest=0}
     token=r.token;me=r.name;store.set('zurafa-token',token);store.set('zurafa-name',me);
     $pw.value=$pw2.value='';authView();loadLB();
   }catch(err){$aerr.textContent=err.message||'Bir sorun oldu, tekrar dene.'}
-  $auBtn.disabled=false;setMode(mode);
+  $auBtn.disabled=false;{const em=$aerr.textContent;setMode(mode);$aerr.textContent=em}
 });
 $('play').addEventListener('click',()=>{if(token)newGame()});
 $again.addEventListener('click',()=>{if(token)newGame()});
@@ -563,7 +584,7 @@ function update(dt){
   updateGir(dt);
   if(deadT>0){deadT-=dt;if(deadT<=0)showMenu(true);return}
   if(ud.faz!=='yok'&&ud.faz!=='bitti')udGuncelle(dt);
-  if(catchT>0){catchT-=dt;if(catchT<=0){level++;udSifirla();brSifirla();buildLanes();resetPlayer();resetGir()}return}
+  if(catchT>0){catchT-=dt;if(catchT<=0){level++;udSifirla();brSifirla();buildLanes();resetPlayer();resetGir();if(!hasHat&&(level-1)%10===0){hasHat=true;hat=null;try{SFX.yakala()}catch(e){}setTimeout(()=>{if(state==='play')say('Şapkan geri geldi! 🎩 (her 10 bölümde bir)',2.2)},(level===11?2200:200))}}return}
   if(player.t<1){
     player.t=Math.min(1,player.t+dt/0.1);
     const e=1-(1-player.t)**2;player.x=lerp(player.fx,player.col*C,e);player.y=lerp(player.fy,player.row*C,e);
@@ -1237,13 +1258,12 @@ async function reveal(){
   state='reveal';secret.inCorr=true;
   $szImg.hidden=true;$szImg.removeAttribute('src');$szTxt.textContent='Açılıyor…';$sz.hidden=false;
   let d=null;
-  try{const r=await api('surpriz?select=yazi,foto&id=eq.1');d=r&&r[0]}catch(e){}
+  let hz='';try{d=token?await rpc('hazine_ac',{p_token:token}):null;if(!token)hz='Hazineyi görmek için giriş yap'}catch(e){hz=e.message||''}
   const txt=d&&typeof d.yazi==='string'?d.yazi.slice(0,600):'';
   const J='data:image/jpeg;base64,';
   const img=d&&typeof d.foto==='string'&&d.foto.startsWith(J)&&/^[A-Za-z0-9+/=]+$/.test(d.foto.slice(J.length))?d.foto:'';
   if(img){$szImg.src=img;$szImg.alt=txt||'Gizli fotoğraf';$szImg.hidden=false}
-  $szTxt.textContent=txt||(img?'':'Burası şimdilik boş… Ama yolu bulan sendin!');
-  if(token){if(img)rpc('hazine_bulundu',{p_token:token,p_kind:'foto'}).catch(()=>{});if(txt)rpc('hazine_bulundu',{p_token:token,p_kind:'yazi'}).catch(()=>{})}
+  $szTxt.textContent=txt||(img?'':(hz||'Burası şimdilik boş… Ama yolu bulan sendin!'));
   szLeft=25;$szBack.textContent='Oyuna dön ('+szLeft+')';clearInterval(szTimer);
   szTimer=setInterval(()=>{szLeft--;$szBack.textContent='Oyuna dön ('+szLeft+')';if(szLeft<=0)backToGame()},1000);
   setTimeout(()=>$szBack.focus(),50);

@@ -8,7 +8,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(SURUM).then(c => Promise.all(ONCE.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== SURUM).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== SURUM && k !== 'zy-kimlik').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 const sakla = (req, res) => { if (res && (res.ok || res.type === 'opaque')) { const k = res.clone(); caches.open(SURUM).then(c => c.put(req, k)).catch(() => {}) } return res };

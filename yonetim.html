@@ -65,7 +65,7 @@ button.kirmizi{background:#c0392b;color:#fff}button.mor{background:#6c3fb5;color
   <section id="edit" hidden>
     <div class="card" id="tk">
       <h2>🕵️ Oyuncu takibi</h2>
-      <p class="small" style="margin:0">Her oyun sunucuda kaydediliyor: kim ne zaman oynadı, hangi bölüme kaç saniyede geldi. Oynamadan skor gönderen ya da insanüstü hızda bölüm geçen <b>otomatik banlanır</b>, cihazı da banlanır ve 24 saat yolda zincirli durur.</p>
+      <p class="small" style="margin:0">Her oyun sunucuda kaydediliyor: kim ne zaman oynadı, hangi bölüme kaç saniyede geldi. Oynamadan skor gönderen ya da insanüstü hızda bölüm geçen <b>otomatik banlanır</b>, cihazı da banlanır ve 24 saat yolda zincirli durur. Banlı bir cihaza benzeyen cihazdan açılan hesap <b>gözaltına</b> alınır: oynayabilir ama skoru sen onaylayana kadar tabloda görünmez.</p>
       <div class="row" style="margin-top:8px"><button class="sec" id="tkY" type="button">Yenile</button></div>
       <div class="ozet" id="tkO"></div>
       <div class="msg" id="tkM" role="status"></div>
@@ -148,7 +148,7 @@ function ciz(){
   $('tkO').innerHTML=`<span>👥 ${L.length} oyuncu</span><span>🎮 son 24 sa: ${bugun} oyun</span><span>🚨 ${L.filter(o=>o.yasakli).length} banlı</span><span>⚠️ ${L.filter(o=>o.supheli>0).length} şüpheli</span><span>🔗 ${L.filter(o=>o.ceza_bitis).length} yolda</span>`;
   $('tkL').innerHTML=L.map(o=>{
     const r=[];if(o.yasakli)r.push('<span class="rozet r-banli">BANLI</span>');if(o.ceza_bitis)r.push(`<span class="rozet r-yolda">🔗 yolda: ${esc(o.ceza_ad)}</span>`);
-    if(o.supheli>0)r.push(`<span class="rozet r-supheli">⚠️ ${o.supheli} şüpheli</span>`);if(o.gizli)r.push('<span class="rozet">skor gizli</span>');if(o.ayni_cihaz)r.push(`<span class="rozet r-supheli">📱 aynı cihaz: ${esc(o.ayni_cihaz)}</span>`);
+    if(o.gozalti)r.push(`<span class="rozet r-supheli">👁️ gözaltı: ${esc(o.gozalti_sebep||'')}</span>`);if(o.supheli>0)r.push(`<span class="rozet r-supheli">⚠️ ${o.supheli} şüpheli</span>`);if(o.gizli)r.push('<span class="rozet">skor gizli</span>');if(o.ayni_cihaz)r.push(`<span class="rozet r-supheli">📱 aynı cihaz: ${esc(o.ayni_cihaz)}</span>`);
     return `<div class="oy" data-id="${esc(o.id)}"><div class="oyb"><b>${esc(o.ad)}</b>${r.join('')}</div>
       <div class="mini">En iyi <b>${o.en_iyi??0}</b> · bu hafta ${o.hafta??'—'} · ${o.oyun} oyun · en uzak ${o.en_seviye??0}. bölüm · toplam ${sure(o.toplam_sn)} · son: ${once(o.son_oyun)}</div>
       ${o.sebep?`<div class="mini" style="color:#ff9b9b">Sebep: ${esc(o.sebep)}</div>`:''}
@@ -162,6 +162,7 @@ async function detay(id){
   const tk=id==='tolgahan';
   el.innerHTML=(tk?'<p class="mini">Yönetici hesabı.</p>':`<div class="row">
       ${o.yasakli?'<button type="button" data-is="ban_kaldir">Banı kaldır</button>':'<button type="button" class="kirmizi" data-is="banla">Banla (cihazıyla)</button>'}
+      ${o.gozalti?'<button type="button" data-is="gozalti_kaldir">Temiz, onayla</button>':''}
       ${o.ceza_bitis?'<button type="button" class="sec" data-is="ceza_kaldir">Yoldan kurtar</button>':''}
       ${o.gizli?'<button type="button" class="sec" data-is="skor_goster">Skoru göster</button>':'<button type="button" class="sec" data-is="skor_gizle">Skoru gizle</button>'}
       <button type="button" class="sec" data-is="hesap_sil">Hesabı sil</button></div>
@@ -188,7 +189,7 @@ $('tkL').addEventListener('click',async e=>{
 });
 async function load(){
   try{
-    const r=await api('surpriz?select=yazi,foto&id=eq.1');const cur=(r&&r[0])||{};
+    const cur=(await rpc('hazine_ac',{p_token:token}))||{};
     $('tx').value=cur.yazi||'';$('cnt').textContent=$('tx').value.length+'/600';
     foto=typeof cur.foto==='string'&&cur.foto.startsWith('data:image/jpeg;base64,')?cur.foto:null;
     if(foto){$('prev').src=foto;$('prev').hidden=false}else $('prev').hidden=true;
@@ -199,7 +200,7 @@ $('login').addEventListener('submit',async e=>{
   const n=$('un').value.trim(),p=$('pw').value;
   if(!n||!p){msg($('lmsg'),'Kullanıcı adı ve şifreyi yaz.','err');return}
   $('go').disabled=true;msg($('lmsg'),'Giriş yapılıyor…');
-  try{const r=await rpc('giris',{p_name:n,p_pass:p});token=r.token;store.set('zurafa-token',token);store.set('zurafa-name',r.name);$('pw').value='';msg($('lmsg'),'');await show()}
+  try{const r=await rpc('giris',{p_name:n,p_pass:p});if(!r||r.hata||!r.token)throw new Error((r&&r.hata)||'Giriş yapılamadı');token=r.token;store.set('zurafa-token',token);store.set('zurafa-name',r.name);$('pw').value='';msg($('lmsg'),'');await show()}
   catch(err){msg($('lmsg'),err.message,'err')}
   $('go').disabled=false;
 });
