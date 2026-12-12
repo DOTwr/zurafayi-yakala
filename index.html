@@ -26,6 +26,12 @@ body{background:var(--bg);color:var(--ink);font:16px/1.4 Nunito,system-ui,sans-s
 #hud{display:flex;justify-content:space-between;align-items:baseline;width:100%;color:#fff;font-weight:800;font-size:15px;padding:0 4px;gap:10px;flex-wrap:wrap}
 #gr{width:40px;height:34px;border:0;border-radius:10px;background:#2c3b5c;color:#fff;font:800 21px/1 Nunito,sans-serif;cursor:pointer;touch-action:manipulation;align-self:center}
 #gr span{display:inline-block;transition:transform .3s}
+#kure{width:40px;height:34px;display:block;align-self:center;text-decoration:none;transform-origin:50% 90%;animation:kureSal 5s ease-in-out infinite;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#kure[hidden]{display:none}#kure svg{width:100%;height:100%;display:block;overflow:visible}
+#kure:hover,#kure:active{animation-play-state:paused;transform:scale(1.1)}#kure:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:8px}
+@keyframes kureSal{0%,80%,100%{transform:rotate(0)}84%{transform:rotate(-10deg)}88%{transform:rotate(8deg)}92%{transform:rotate(-5deg)}96%{transform:rotate(2deg)}}
+#kure .kk circle{animation:kk 3.4s linear infinite}@keyframes kk{from{transform:translateY(-3px)}to{transform:translateY(22px)}}
+@media (prefers-reduced-motion:reduce){#kure,#kure .kk circle{animation:none}}
 #gr:active,#gr[aria-expanded=true]{background:#4a6aa8}#gr[aria-expanded=true] span{transform:rotate(90deg)}#gr:focus-visible{outline:3px solid #fff}#gr[hidden]{display:none}
 #gm{position:absolute;top:50px;right:14px;z-index:5;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:rgba(12,18,32,.95);box-shadow:0 10px 26px rgba(0,0,0,.45);min-width:170px}
 #gm[hidden]{display:none}
@@ -50,7 +56,7 @@ html,body,button,canvas,#pad,#pad *,#cab,#hud,#cr,#ov,#sz{-webkit-user-select:no
 <body>
 <div id="wrap">
   <div id="cab">
-    <div id="hud"><span id="who">—</span><span>Skor <b id="sc">0</b></span><span id="hatS" title="Şapka = 1 can">🎩</span><span>En iyin <b id="bs">0</b></span><button id="gr" type="button" aria-label="Ayarlar" title="Menü (Esc)" aria-haspopup="true" aria-expanded="false" aria-controls="gm" hidden><span>⚙</span></button></div>
+    <div id="hud"><span id="who">—</span><span>Skor <b id="sc">0</b></span><span id="hatS" title="Şapka = 1 can">🎩</span><span>En iyin <b id="bs">0</b></span><button id="gr" type="button" aria-label="Ayarlar" title="Menü (Esc)" aria-haspopup="true" aria-expanded="false" aria-controls="gm" hidden><span>⚙</span></button><a id="kure" href="https://yilinkapsulu.github.io/" target="_blank" rel="noopener" aria-label="Yılın Kapsülü'nü aç (yeni sekmede)" title="Yılın Kapsülü"><svg viewBox="0 0 40 34" aria-hidden="true"><defs><radialGradient id="kuCam" cx=".33" cy=".28" r=".85"><stop offset="0" stop-color="#eaf5ff" stop-opacity=".55"/><stop offset=".65" stop-color="#7fb2e6" stop-opacity=".12"/><stop offset="1" stop-color="#3d6ea8" stop-opacity=".5"/></radialGradient><linearGradient id="kuKrom" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b727c"/><stop offset=".3" stop-color="#f4f6f8"/><stop offset=".7" stop-color="#7d8590"/><stop offset="1" stop-color="#3a4048"/></linearGradient><clipPath id="kuIc"><circle cx="20" cy="12.5" r="11.2"/></clipPath></defs><circle cx="20" cy="12.5" r="12" fill="#1d2d50"/><g clip-path="url(#kuIc)"><ellipse cx="20" cy="21.5" rx="12" ry="4" fill="#eef4ff"/><rect x="12" y="13.8" width="16" height="6.6" rx="3.3" fill="url(#kuKrom)"/><rect x="15" y="13.8" width="1.1" height="6.6" fill="#e8c27a"/><rect x="23.9" y="13.8" width="1.1" height="6.6" fill="#e8c27a"/><rect x="17.3" y="15.5" width="5.4" height="3.2" rx=".7" fill="#e8c27a"/><g class="kk" fill="#fff"><circle cx="11" cy="1" r=".8" style="animation-delay:-.4s"/><circle cx="16" cy="1" r=".6" style="animation-delay:-2.1s"/><circle cx="21" cy="1" r=".9" style="animation-delay:-1.2s"/><circle cx="26" cy="1" r=".6" style="animation-delay:-2.8s"/><circle cx="30" cy="1" r=".8" style="animation-delay:-.9s"/><circle cx="13" cy="1" r=".5" style="animation-delay:-3s"/></g></g><circle cx="20" cy="12.5" r="12" fill="url(#kuCam)" stroke="#bcd3f0" stroke-width=".8"/><ellipse cx="15.5" cy="6.5" rx="3.4" ry="1.6" fill="#fff" opacity=".55" transform="rotate(-32 15.5 6.5)"/><rect x="1" y="23.5" width="38" height="10.5" rx="3" fill="#5e3b1a"/><text x="20" y="31.3" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="7.6" fill="#f4c430">tıkla bana!</text></svg></a></div>
     <div id="gm" hidden><div class="pz">⏸ Oyun duraklatıldı</div><button type="button" data-a="c">▶ Devam et</button><button type="button" data-a="s" id="sesB">🔊 Ses: Açık</button><button type="button" data-a="r">↻ Yeniden başla</button><button type="button" data-a="m">🏠 Ana menü</button></div>
     <canvas id="c" width="440" height="600" aria-label="Oyun alanı"></canvas>
     <style>
@@ -132,7 +138,7 @@ html,body,button,canvas,#pad,#pad *,#cab,#hud,#cr,#ov,#sz{-webkit-user-select:no
       <p class="res" id="res" hidden></p>
       <form id="au" autocomplete="on" hidden>
         <div class="tabs" role="tablist"><button type="button" id="tGir" class="on" role="tab">Giriş yap</button><button type="button" id="tKay" role="tab">Kayıt ol</button></div>
-        <input id="name" name="username" maxlength="16" placeholder="Kullanıcı adı" aria-label="Kullanıcı adı" autocomplete="username" autocapitalize="off" spellcheck="false">
+        <input id="name" name="username" maxlength="20" placeholder="Kullanıcı adı" aria-label="Kullanıcı adı" autocomplete="username" autocapitalize="off" spellcheck="false">
         <input id="pw" name="password" type="password" maxlength="72" placeholder="Şifre" aria-label="Şifre" autocomplete="current-password">
         <input id="pw2" type="password" maxlength="72" placeholder="Şifre (tekrar)" aria-label="Şifre tekrar" autocomplete="new-password" hidden>
         <label class="ok" id="okL" hidden><input type="checkbox" id="ok"> Kullanıcı adım ve skorum skor tablosunda herkese görünecek, kabul ediyorum.</label>
@@ -385,8 +391,8 @@ function showMenu(over){
 }
 $au.addEventListener('submit',async e=>{
   e.preventDefault();$aerr.textContent='';
-  const n=$name.value.trim(),p=$pw.value;
-  if(!/^[A-Za-z0-9_ÇĞİÖŞÜçğıöşü]{3,16}$/.test(n)){$aerr.textContent='Kullanıcı adı 3-16 karakter olmalı; harf, rakam ve _ kullanabilirsin.';$name.focus();return}
+  const n=$name.value.trim().replace(/\s+/g,' '),p=$pw.value;
+  if(!/^[A-Za-z0-9_ÇĞİÖŞÜçğıöşü][A-Za-z0-9_ÇĞİÖŞÜçğıöşü ]{1,18}[A-Za-z0-9_ÇĞİÖŞÜçğıöşü]$/.test(n)){$aerr.textContent='Kullanıcı adı 3-20 karakter olmalı; harf, rakam, boşluk ve _ kullanabilirsin.';$name.focus();return}
   if(p.length<6){$aerr.textContent='Şifre en az 6 karakter olmalı.';$pw.focus();return}
   if(mode==='kay'){
     if(p!==$pw2.value){$aerr.textContent='Şifreler aynı değil.';$pw2.focus();return}
@@ -1153,7 +1159,9 @@ document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefaul
 {
   const $wrap=document.getElementById('wrap'),$pad=document.getElementById('pad');let fq=0;
   function fit(){
-    fq=0;const vv=window.visualViewport,vh=Math.floor(vv?vv.height:innerHeight),vw=document.documentElement.clientWidth;
+    fq=0;
+    const ae=document.activeElement;if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'))return;  // klavye açıkken düzeni oynatma
+    const vv=window.visualViewport,vh=Math.floor(vv?vv.height:innerHeight),vw=document.documentElement.clientWidth;
     $pad.style.gridTemplateRows='';
     const kids=[...$wrap.children].filter(e=>e.offsetParent!==null||getComputedStyle(e).position==='fixed');if(!kids.length)return;
     const cs=getComputedStyle($wrap),pt=parseFloat(cs.paddingTop)||0,pb=parseFloat(cs.paddingBottom)||0;
@@ -1165,7 +1173,7 @@ document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefaul
     if(artan>6&&getComputedStyle($pad).display!=='none'){const ek=Math.min(artan,90);$pad.style.gridTemplateRows=`${Math.round(76+ek*.65)}px ${Math.round(44+ek*.35)}px`}
   }
   const iste=()=>{if(!fq)fq=requestAnimationFrame(fit)};
-  addEventListener('resize',iste);addEventListener('orientationchange',()=>setTimeout(iste,200));
+  addEventListener('resize',iste);document.addEventListener('focusout',()=>setTimeout(iste,350));addEventListener('orientationchange',()=>setTimeout(iste,200));
   if(window.visualViewport)visualViewport.addEventListener('resize',iste);
   if(window.ResizeObserver){const ro=new ResizeObserver(iste);ro.observe(document.getElementById('hud'));ro.observe(document.getElementById('cr'))}
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(iste);
@@ -1176,7 +1184,7 @@ buildLanes();resetGir();resetPlayer();showMenu(false);
 function loop(now){
   const dt=Math.min(0.05,(now-last)/1000);last=now;
   update(dt);draw();
-  $sc.textContent=Math.max(0,level-1);{const sh=state==='play';if($gr.hidden===sh)$gr.hidden=!sh;if(!sh&&gearOpen)gear(false);const oy=!(state==='menu'||state==='over');if(document.body.classList.contains('oyunda')!==oy)document.body.classList.toggle('oyunda',oy)}$hatS.style.opacity=hasHat?1:.2;
+  $sc.textContent=Math.max(0,level-1);{const sh=state==='play';if($gr.hidden===sh)$gr.hidden=!sh;{const ku=document.getElementById('kure'),km=state==='menu'||state==='over';if(ku.hidden===km)ku.hidden=!km}if(!sh&&gearOpen)gear(false);const oy=!(state==='menu'||state==='over');if(document.body.classList.contains('oyunda')!==oy)document.body.classList.toggle('oyunda',oy)}$hatS.style.opacity=hasHat?1:.2;
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
