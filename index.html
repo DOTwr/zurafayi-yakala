@@ -843,6 +843,28 @@ const _isField=t=>{const el=t&&t.nodeType===1?t:t&&t.parentElement;return !!(el&
 document.addEventListener('selectstart',e=>{if(!_isField(e.target))e.preventDefault()});
 document.addEventListener('contextmenu',e=>{if(!_isField(e.target))e.preventDefault()});
 document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+// ekrana göre orantıla: oyun alanı boş kalan yüksekliği doldurur, artan yer kontrol tuşlarına verilir
+{
+  const $wrap=document.getElementById('wrap'),$pad=document.getElementById('pad');let fq=0;
+  function fit(){
+    fq=0;const vv=window.visualViewport,vh=Math.floor(vv?vv.height:innerHeight),vw=document.documentElement.clientWidth;
+    $pad.style.gridTemplateRows='';
+    const kids=[...$wrap.children].filter(e=>e.offsetParent!==null||getComputedStyle(e).position==='fixed');if(!kids.length)return;
+    const cs=getComputedStyle($wrap),pt=parseFloat(cs.paddingTop)||0,pb=parseFloat(cs.paddingBottom)||0;
+    const top=kids[0].getBoundingClientRect().top,bot=kids[kids.length-1].getBoundingClientRect().bottom;
+    const ch=cv.getBoundingClientRect().height,diger=(bot-top)+pt+pb-ch;
+    const uygun=vh-diger-2;if(uygun<120)return;
+    const w=Math.floor(Math.min(vw*.94,uygun*440/600));cv.style.width=w+'px';
+    const artan=uygun-w*600/440;
+    if(artan>6&&getComputedStyle($pad).display!=='none'){const ek=Math.min(artan,90);$pad.style.gridTemplateRows=`${Math.round(76+ek*.65)}px ${Math.round(44+ek*.35)}px`}
+  }
+  const iste=()=>{if(!fq)fq=requestAnimationFrame(fit)};
+  addEventListener('resize',iste);addEventListener('orientationchange',()=>setTimeout(iste,200));
+  if(window.visualViewport)visualViewport.addEventListener('resize',iste);
+  if(window.ResizeObserver){const ro=new ResizeObserver(iste);ro.observe(document.getElementById('hud'));ro.observe(document.getElementById('cr'))}
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(iste);
+  fit();setTimeout(iste,300);
+}
 let last=performance.now();
 buildLanes();resetGir();resetPlayer();showMenu(false);
 function loop(now){
