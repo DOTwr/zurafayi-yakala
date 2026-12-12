@@ -69,6 +69,10 @@ button.kirmizi{background:#c0392b;color:#fff}button.mor{background:#6c3fb5;color
       <div class="row" style="margin-top:8px"><button class="sec" id="tkY" type="button">Yenile</button></div>
       <div class="ozet" id="tkO"></div>
       <div class="msg" id="tkM" role="status"></div>
+      <h3>🚨 İzleme</h3>
+      <p class="mini" style="margin:0 0 6px">Banlı ve izlenen hesapların her denemesi burada: hangi cihaz türüyle (Realme, iPad, iPhone…), hangi ağdan. Banlı hesaba girmeye çalışan cihaz anında banlanır, ağı 7 gün izlenir; o ağdan açılan yeni hesaplar gözaltına alınır.</p>
+      <div id="izA" class="mini"></div>
+      <div id="izL" class="sonlist mini">Yükleniyor…</div>
       <h3>Oyuncular</h3>
       <div id="tkL" class="mini">Yükleniyor…</div>
       <h3>Son oyunlar</h3>
@@ -142,13 +146,20 @@ const DURUM={hile:'HİLE',supheli:'şüpheli',bitti:'bitti',yarida:'yarıda',akt
 let TK=null,acik=null;
 async function takip(){
   try{TK=await rpc('yonetim_takip',{p_token:token});ciz()}catch(e){msg($('tkM'),'Takip yüklenemedi: '+e.message,'err')}
+  try{izCiz(await rpc('yonetim_izleme',{p_token:token}))}catch(e){$('izL').textContent='İzleme yüklenemedi: '+e.message}
 }
+function cihazTuru(ua){ua=ua||'';if(/RMX\d|realme/i.test(ua))return '📱 Realme';if(/iPad/.test(ua))return '📱 iPad';
+  if(/iPhone/.test(ua))return '📱 iPhone';if(/Android/.test(ua)){const m=ua.match(/Android[^;]*;\s*([^;)]+)/);return '📱 Android'+(m?' ('+m[1].replace(/Build.*/,'').trim()+')':'')}
+  if(/Macintosh/.test(ua))return '💻 Mac / iPad';if(/Windows/.test(ua))return '💻 Windows';return ua?'❔ '+ua.slice(0,30):'❔ bilinmiyor'}
+function izCiz(d){const O=d.olaylar||[],A=d.aglar||[];
+  $('izA').innerHTML=(d.izlenen&&d.izlenen.length?'İzlenen/banlı: <b>'+d.izlenen.map(esc).join(', ')+'</b>':'')+(A.length?' · İzlenen ağ: '+A.map(a=>`<span class="chip">${esc(a.ag)} (${esc(a.ad||'?')}, ${saat(a.bitis)}'e kadar)</span>`).join(''):'');
+  $('izL').innerHTML=O.map(e=>`<div class="run"><b>${esc(e.ad||e.oyuncu||'—')}</b> · ${saat(e.at)} · ${cihazTuru(e.ua)}<div style="color:#ffb37a">${esc(e.olay)}</div><div style="opacity:.7">cihaz ${esc(e.cihaz||'—')} · iz ${esc(e.iz||'—')} · ağ ${esc(e.ag||'—')}</div></div>`).join('')||'Henüz deneme yok. Biri banlı hesaba girmeye çalışırsa burada görünecek.'}
 function ciz(){
   const L=TK.oyuncular||[],S=TK.son||[],bugun=S.filter(g=>Date.now()-new Date(g.basladi)<86400e3).length;
   $('tkO').innerHTML=`<span>👥 ${L.length} oyuncu</span><span>🎮 son 24 sa: ${bugun} oyun</span><span>🚨 ${L.filter(o=>o.yasakli).length} banlı</span><span>⚠️ ${L.filter(o=>o.supheli>0).length} şüpheli</span><span>🔗 ${L.filter(o=>o.ceza_bitis).length} yolda</span>`;
   $('tkL').innerHTML=L.map(o=>{
     const r=[];if(o.yasakli)r.push('<span class="rozet r-banli">BANLI</span>');if(o.ceza_bitis)r.push(`<span class="rozet r-yolda">🔗 yolda: ${esc(o.ceza_ad)}</span>`);
-    if(o.gozalti)r.push(`<span class="rozet r-supheli">👁️ gözaltı: ${esc(o.gozalti_sebep||'')}</span>`);if(o.supheli>0)r.push(`<span class="rozet r-supheli">⚠️ ${o.supheli} şüpheli</span>`);if(o.gizli)r.push('<span class="rozet">skor gizli</span>');if(o.ayni_cihaz)r.push(`<span class="rozet r-supheli">📱 aynı cihaz: ${esc(o.ayni_cihaz)}</span>`);
+    if(o.izlenen)r.push('<span class="rozet r-yolda">🔍 izlemede</span>');if(o.gozalti)r.push(`<span class="rozet r-supheli">👁️ gözaltı: ${esc(o.gozalti_sebep||'')}</span>`);if(o.supheli>0)r.push(`<span class="rozet r-supheli">⚠️ ${o.supheli} şüpheli</span>`);if(o.gizli)r.push('<span class="rozet">skor gizli</span>');if(o.ayni_cihaz)r.push(`<span class="rozet r-supheli">📱 aynı cihaz: ${esc(o.ayni_cihaz)}</span>`);
     return `<div class="oy" data-id="${esc(o.id)}"><div class="oyb"><b>${esc(o.ad)}</b>${r.join('')}</div>
       <div class="mini">En iyi <b>${o.en_iyi??0}</b> · bu hafta ${o.hafta??'—'} · ${o.oyun} oyun · en uzak ${o.en_seviye??0}. bölüm · toplam ${sure(o.toplam_sn)} · son: ${once(o.son_oyun)}</div>
       ${o.sebep?`<div class="mini" style="color:#ff9b9b">Sebep: ${esc(o.sebep)}</div>`:''}
@@ -165,6 +176,7 @@ async function detay(id){
       ${o.gozalti?'<button type="button" data-is="gozalti_kaldir">Temiz, onayla</button>':''}
       ${o.ceza_bitis?'<button type="button" class="sec" data-is="ceza_kaldir">Yoldan kurtar</button>':''}
       ${o.gizli?'<button type="button" class="sec" data-is="skor_goster">Skoru göster</button>':'<button type="button" class="sec" data-is="skor_gizle">Skoru gizle</button>'}
+      <button type="button" class="sec" data-is="${o.izlenen?'izle_birak':'izle'}">${o.izlenen?'İzlemeden çıkar':'🔍 İzlemeye al'}</button>
       <button type="button" class="sec" data-is="hesap_sil">Hesabı sil</button></div>
     <div class="row" style="margin-top:8px"><input id="cezaAd" maxlength="20" placeholder="Yolda görünecek ad" value="${esc(o.ceza_ad||o.ad)}"><button type="button" class="mor" data-is="ceza">🔗 24 saat yola koy</button></div>`)+
     `<h3 style="margin-top:12px">Son oyunları</h3>`+(runs.map(g=>{
@@ -184,6 +196,7 @@ $('tkL').addEventListener('click',async e=>{
   if(is==='hesap_sil'){if(Date.now()-silOnay>5000){silOnay=Date.now();b.textContent='Emin misin? Geri alınamaz, tekrar bas';setTimeout(()=>{b.textContent='Hesabı sil'},5000);return}silOnay=0}
   let sebep=null;if(is==='ceza')sebep=($('cezaAd')&&$('cezaAd').value.trim())||o.ad;if(is==='banla')sebep='Yönetici tarafından banlandı';
   b.disabled=true;
+  if(is==='izle'||is==='izle_birak'){try{msg($('tkM'),await rpc('yonetim_izle',{p_token:token,p_oyuncu:id,p_izle:is==='izle'}),'ok');await takip()}catch(err){msg($('tkM'),err.message,'err');b.disabled=false}return}
   try{const r=await rpc('yonetim_islem',{p_token:token,p_oyuncu:id,p_islem:is,p_sebep:sebep});msg($('tkM'),r,'ok');if(is==='hesap_sil')acik=null;await takip()}
   catch(err){msg($('tkM'),err.message,'err');b.disabled=false}
 });
