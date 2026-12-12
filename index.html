@@ -24,8 +24,16 @@ body{background:var(--bg);color:var(--ink);font:16px/1.4 Nunito,system-ui,sans-s
 #wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px}
 #cab{position:relative;background:var(--box);border-radius:22px;padding:12px 12px 14px;box-shadow:0 18px 40px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.08);display:flex;flex-direction:column;gap:8px;align-items:center}
 #hud{display:flex;justify-content:space-between;align-items:baseline;width:100%;color:#fff;font-weight:800;font-size:15px;padding:0 4px;gap:10px;flex-wrap:wrap}
-#rs{width:40px;height:34px;border:0;border-radius:10px;background:#2c3b5c;color:#fff;font:800 20px/1 Nunito,sans-serif;cursor:pointer;touch-action:manipulation;align-self:center}
-#rs:active{background:#4a6aa8}#rs:focus-visible{outline:3px solid #fff}#rs[hidden]{display:none}
+#gr{width:40px;height:34px;border:0;border-radius:10px;background:#2c3b5c;color:#fff;font:800 21px/1 Nunito,sans-serif;cursor:pointer;touch-action:manipulation;align-self:center}
+#gr span{display:inline-block;transition:transform .3s}
+#gr:active,#gr[aria-expanded=true]{background:#4a6aa8}#gr[aria-expanded=true] span{transform:rotate(90deg)}#gr:focus-visible{outline:3px solid #fff}#gr[hidden]{display:none}
+#gm{position:absolute;top:50px;right:14px;z-index:5;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:rgba(12,18,32,.95);box-shadow:0 10px 26px rgba(0,0,0,.45);min-width:170px}
+#gm[hidden]{display:none}
+#gm button{border:0;border-radius:10px;padding:11px 12px;background:#2c3b5c;color:#fff;font:800 15px/1 Nunito,sans-serif;text-align:left;cursor:pointer;touch-action:manipulation}
+#gm button:active,#gm button:hover{background:#4a6aa8}#gm button:focus-visible{outline:3px solid #fff}
+#gm .pz{font:800 12px/1 Nunito,sans-serif;color:#b9c4dc;text-align:center;padding:2px 0 4px}
+body.oyunda #kz{opacity:0;visibility:hidden;pointer-events:none}
+#kz{transition:opacity .4s,visibility .4s}
 #hud b{color:var(--acc);font-family:'Lilita One',sans-serif;font-weight:400;font-size:18px}
 #who{color:#bcd0ff;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 canvas{display:block;border-radius:12px;width:min(92vw,calc((100vh - var(--chrome))*440/600));width:min(94vw,calc((100dvh - var(--chrome))*440/600));height:auto;touch-action:none}
@@ -44,7 +52,8 @@ html,body,button,canvas,#pad,#pad *,#cab,#hud,#cr,#ov,#sz{-webkit-user-select:no
 <body>
 <div id="wrap">
   <div id="cab">
-    <div id="hud"><span id="who">—</span><span>Skor <b id="sc">0</b></span><span id="hatS" title="Şapka = 1 can">🎩</span><span>En iyin <b id="bs">0</b></span><button id="rs" type="button" aria-label="Yeniden başla" title="Yeniden başla (R)" hidden>↻</button></div>
+    <div id="hud"><span id="who">—</span><span>Skor <b id="sc">0</b></span><span id="hatS" title="Şapka = 1 can">🎩</span><span>En iyin <b id="bs">0</b></span><button id="gr" type="button" aria-label="Ayarlar" title="Menü (Esc)" aria-haspopup="true" aria-expanded="false" aria-controls="gm" hidden><span>⚙</span></button></div>
+    <div id="gm" hidden><div class="pz">⏸ Oyun duraklatıldı</div><button type="button" data-a="c">▶ Devam et</button><button type="button" data-a="r">↻ Yeniden başla</button><button type="button" data-a="m">🏠 Ana menü</button></div>
     <canvas id="c" width="440" height="600" aria-label="Oyun alanı"></canvas>
     <style>
     #ov{position:absolute;inset:48px 12px 14px;border-radius:12px;background:rgba(12,18,32,.86);display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:12px;padding:18px;color:#fff;text-align:center;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
@@ -307,11 +316,18 @@ function resetGir(){gir={x:rand(60,W-60),dir:Math.random()<.5?-1:1,phase:0,jump:
 function say(t,d){msg=t;msgT=d||1.8}
 let eggs={};
 function restart(){
-  if(state!=='play'||catchT>0)return;
+  if(state!=='play'||catchT>0)return;gear(false);
   if(deadT<=0&&level>1)saveScore(level-1);
   newGame();say('Yeniden başladın!',1.2);
 }
-document.getElementById('rs').addEventListener('click',e=>{e.preventDefault();e.currentTarget.blur();restart()});
+// çark menüsü: duraklat, yeniden başla, ana menü
+let gearOpen=false;const $gr=document.getElementById('gr'),$gm=document.getElementById('gm');
+function gear(open){gearOpen=open;$gm.hidden=!open;$gr.setAttribute('aria-expanded',open);if(open)setTimeout(()=>$gm.querySelector('button').focus(),30);else $gr.blur()}
+$gr.addEventListener('click',e=>{e.preventDefault();if(state==='play'&&catchT<=0&&deadT<=0)gear(!gearOpen)});
+$gm.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;gear(false);
+  if(a==='r')restart();
+  else if(a==='m'){if(level>1)saveScore(level-1);showMenu(false)}});
+document.addEventListener('pointerdown',e=>{if(gearOpen&&!$gm.contains(e.target)&&e.target!==$gr){e.stopPropagation();e.preventDefault();gear(false)}},true);
 function newGame(){level=1;hasHat=true;inv=0;eggs={girHat:false,taps:0,tapT:0,tea:false,still:0,night:false};buildLanes();resetPlayer();resetGir();hat=null;deadT=catchT=0;state='play';$ov.hidden=true;$who.textContent='🎩 '+me;document.activeElement&&document.activeElement.blur&&document.activeElement.blur();say('Zürafaya yetiş!',1.4)}
 
 function tryMove(dc,dr){
@@ -325,6 +341,8 @@ function tryMove(dc,dr){
 const KEYS={ArrowUp:[0,-1],w:[0,-1],W:[0,-1],ArrowDown:[0,1],s:[0,1],S:[0,1],ArrowLeft:[-1,0],a:[-1,0],A:[-1,0],ArrowRight:[1,0],d:[1,0],D:[1,0]};
 addEventListener('keydown',e=>{
   if(e.target&&e.target.tagName==='INPUT')return;
+  if(e.key==='Escape'&&state==='play'&&catchT<=0&&deadT<=0){e.preventDefault();gear(!gearOpen);return}
+  if(gearOpen)return;
   if(KEYS[e.key]&&(state==='play'||state==='maze'||state==='corr')){e.preventDefault();if(!e.repeat)seqPush(KEYS[e.key]);move(...KEYS[e.key])}
   else if((e.key==='r'||e.key==='R')&&state==='play'&&!e.repeat){e.preventDefault();restart()}
   else if(state==='over'&&(e.key===' '||e.key==='Enter')&&token&&document.activeElement!==$again&&$cf.hidden){e.preventDefault();newGame()}
@@ -347,6 +365,7 @@ document.querySelectorAll('#pad button').forEach(b=>{
 let sw=null;
 cv.addEventListener('pointerdown',e=>{sw={x:e.clientX,y:e.clientY}});
 cv.addEventListener('pointerup',e=>{
+  if(gearOpen){sw=null;return}
   if(!sw||!(state==='play'||state==='maze'||state==='corr')){sw=null;return}
   const dx=e.clientX-sw.x,dy=e.clientY-sw.y;sw=null;
   if(state==='play'&&Math.max(Math.abs(dx),Math.abs(dy))<12&&gir){
@@ -364,6 +383,7 @@ function girTap(){
   if(eggs.taps>=5){eggs.girHat=true;gir.say='Ben de burjuvayım artık 🎩';gir.sayT=2.2;say('Burjuva zürafa açıldı!',1.8)}
 }
 function update(dt){
+  if(gearOpen)return;
   for(const r in lanes){const L=lanes[r];for(const c of L.cars){c.x+=L.dir*L.speed*dt;if(L.dir>0&&c.x>W+120)c.x-=L.span;if(L.dir<0&&c.x+c.w<-120)c.x+=L.span}}
   if(msgT>0)msgT-=dt;if(shake>0)shake-=dt;
   if(hat){hat.x+=hat.vx*dt;hat.y+=hat.vy*dt;hat.vy+=900*dt;hat.r+=hat.vr*dt;if(hat.y>H+40)hat=null}
@@ -542,12 +562,12 @@ function draw(){
 
 /* ---------- gizli bölüm: sağ sol sağ sol geri geri ---------- */
 const SEQ='rlrldd';let seq='';
-function seqPush(d){
+function seqPush(d){if(gearOpen)return;
   const c=d[0]>0?'r':d[0]<0?'l':d[1]>0?'d':'u';
   seq=(seq+c).slice(-SEQ.length);
   if(seq===SEQ&&state==='play'&&deadT<=0&&catchT<=0){seq='';enterMaze()}
 }
-function move(dc,dr){if(state==='play')tryMove(dc,dr);else if(state==='maze'||state==='corr')secretMove(dc,dr)}
+function move(dc,dr){if(gearOpen)return;if(state==='play')tryMove(dc,dr);else if(state==='maze'||state==='corr')secretMove(dc,dr)}
 const MC=11,MR=15,CORR=36;
 let secret={grid:null,key:false,gate:false,from:null,flick:0,cam:0};
 function genMaze(){
@@ -718,6 +738,7 @@ document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefaul
   function step(now){
     const dt=Math.min(.04,(now-last)/1000);last=now;
     if(still){cx=Wd()/2;ang=0;cy=floorC(0)}
+    else if(document.body.classList.contains('oyunda')){}
     else if(bekle>0){bekle-=dt;if(bekle<=0)throwIt()}
     else if(!paused){
       cx+=vx*dt;
@@ -751,7 +772,7 @@ buildLanes();resetGir();resetPlayer();showMenu(false);
 function loop(now){
   const dt=Math.min(0.05,(now-last)/1000);last=now;
   update(dt);draw();
-  $sc.textContent=Math.max(0,level-1);{const rb=document.getElementById('rs'),sh=state==='play';if(rb.hidden===sh)rb.hidden=!sh}$hatS.style.opacity=hasHat?1:.2;
+  $sc.textContent=Math.max(0,level-1);{const sh=state==='play';if($gr.hidden===sh)$gr.hidden=!sh;if(!sh&&gearOpen)gear(false);const oy=!(state==='menu'||state==='over');if(document.body.classList.contains('oyunda')!==oy)document.body.classList.toggle('oyunda',oy)}$hatS.style.opacity=hasHat?1:.2;
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
