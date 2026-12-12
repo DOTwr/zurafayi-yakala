@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Hazine yönetimi</title>
+<title>Zürafayı Yakala yönetim</title>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#111722;--box:#1a2336;--ink:#eef2f8;--acc:#f4c430;--grn:#7cc96a;--mut:#9fb0d0}
@@ -29,12 +29,28 @@ button:focus-visible,.file:focus-within{outline:3px solid #fff}
 .ok{color:var(--grn)}.err{color:#ff8a8a}
 .small{font-size:13px;color:var(--mut)}
 .cnt{float:right;font-size:13px;color:var(--mut);font-weight:600}
+main.genis{max-width:760px}
+#tk h2{font:400 22px 'Lilita One',sans-serif;color:var(--acc);margin:0 0 6px}
+#tk h3{font:400 17px 'Lilita One',sans-serif;margin:16px 0 6px;color:#dfe8ff}
+.ozet{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}.ozet span{background:#0f1626;border-radius:10px;padding:6px 10px;font-weight:800;font-size:14px}
+.oy{border-top:1px solid #2a3858;padding:10px 0}.oy:first-child{border-top:0}
+.oyb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;cursor:pointer}.oyb b{font-size:16px}
+.rozet{font-size:11.5px;font-weight:800;border-radius:7px;padding:2px 7px;background:#2c3b5c;color:#dfe8ff;white-space:nowrap}
+.r-hile,.r-banli{background:#8c1c1c;color:#fff}.r-supheli{background:#9a5a07;color:#fff}.r-yolda{background:#5a2a8c;color:#fff}.r-bitti{background:#25472a;color:#cdf3c4}.r-yarida,.r-aktif{background:#2c3b5c}
+.mini{font-size:13px;color:var(--mut)}
+.det{margin:8px 0 0;padding:10px;background:#0f1626;border-radius:12px}
+.det .row button{min-height:38px;font-size:15px;padding:0 12px}
+.det input{min-height:38px;padding:8px;font-size:14px;margin:0;width:auto;flex:1 1 140px}
+.run{font-size:13px;border-top:1px dashed #2a3858;padding:6px 0}.run:first-child{border-top:0}
+.chip{display:inline-block;font-size:11px;background:#1d2a45;border-radius:6px;padding:1px 5px;margin:2px 2px 0 0}.chip.h{background:#8c1c1c}
+.sonlist .run b{color:#fff}
+button.kirmizi{background:#c0392b;color:#fff}button.mor{background:#6c3fb5;color:#fff}
 </style>
 </head>
 <body>
 <main>
-  <h1>Hazine yönetimi</h1>
-  <p class="sub">Labirentin sonundaki gizli çerçevede ne görüneceğini buradan ayarlarsın.</p>
+  <h1>Zürafayı Yakala yönetim</h1>
+  <p class="sub">Oyuncu takibi, hile ve ban yönetimi, labirent hazinesi ve ad değişikliği.</p>
 
   <form class="card" id="login" hidden autocomplete="on">
     <label for="un">Kullanıcı adı</label>
@@ -47,6 +63,18 @@ button:focus-visible,.file:focus-within{outline:3px solid #fff}
   </form>
 
   <section id="edit" hidden>
+    <div class="card" id="tk">
+      <h2>🕵️ Oyuncu takibi</h2>
+      <p class="small" style="margin:0">Her oyun sunucuda kaydediliyor: kim ne zaman oynadı, hangi bölüme kaç saniyede geldi. Oynamadan skor gönderen ya da insanüstü hızda bölüm geçen <b>otomatik banlanır</b>, cihazı da banlanır ve 24 saat yolda zincirli durur.</p>
+      <div class="row" style="margin-top:8px"><button class="sec" id="tkY" type="button">Yenile</button></div>
+      <div class="ozet" id="tkO"></div>
+      <div class="msg" id="tkM" role="status"></div>
+      <h3>Oyuncular</h3>
+      <div id="tkL" class="mini">Yükleniyor…</div>
+      <h3>Son oyunlar</h3>
+      <div id="tkS" class="sonlist mini"></div>
+    </div>
+    <h2 style="font:400 22px 'Lilita One',sans-serif;color:var(--acc);margin:22px 0 8px">🎁 Labirent hazinesi</h2>
     <div class="card">
       <label for="tx">Yazı <span class="cnt" id="cnt">0/600</span></label>
       <textarea id="tx" maxlength="600" placeholder="Bulana bir not bırak…"></textarea>
@@ -103,8 +131,61 @@ async function show(){
   $('login').hidden=ok;$('edit').hidden=!ok;
   $('who').textContent=name?'Giriş: '+name+(ok?' (yönetici)':''):'';
   if(name&&!ok)msg($('lmsg'),name+' hesabının bu paneli kullanma yetkisi yok.','err');
-  if(ok)load();
+  if(ok){load();document.querySelector('main').classList.add('genis');takip()}
 }
+/* ---------- oyuncu takibi ---------- */
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const saat=d=>d?new Date(d).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+const once=d=>{if(!d)return'hiç oynamadı';const s=(Date.now()-new Date(d))/1000;return s<60?'az önce':s<3600?Math.floor(s/60)+' dk önce':s<86400?Math.floor(s/3600)+' sa önce':Math.floor(s/86400)+' gün önce'};
+const sure=n=>{n=+n||0;return n<60?n+' sn':n<3600?Math.floor(n/60)+' dk '+(n%60)+' sn':Math.floor(n/3600)+' sa '+Math.floor(n%3600/60)+' dk'};
+const DURUM={hile:'HİLE',supheli:'şüpheli',bitti:'bitti',yarida:'yarıda',aktif:'oynuyor'};
+let TK=null,acik=null;
+async function takip(){
+  try{TK=await rpc('yonetim_takip',{p_token:token});ciz()}catch(e){msg($('tkM'),'Takip yüklenemedi: '+e.message,'err')}
+}
+function ciz(){
+  const L=TK.oyuncular||[],S=TK.son||[],bugun=S.filter(g=>Date.now()-new Date(g.basladi)<86400e3).length;
+  $('tkO').innerHTML=`<span>👥 ${L.length} oyuncu</span><span>🎮 son 24 sa: ${bugun} oyun</span><span>🚨 ${L.filter(o=>o.yasakli).length} banlı</span><span>⚠️ ${L.filter(o=>o.supheli>0).length} şüpheli</span><span>🔗 ${L.filter(o=>o.ceza_bitis).length} yolda</span>`;
+  $('tkL').innerHTML=L.map(o=>{
+    const r=[];if(o.yasakli)r.push('<span class="rozet r-banli">BANLI</span>');if(o.ceza_bitis)r.push(`<span class="rozet r-yolda">🔗 yolda: ${esc(o.ceza_ad)}</span>`);
+    if(o.supheli>0)r.push(`<span class="rozet r-supheli">⚠️ ${o.supheli} şüpheli</span>`);if(o.gizli)r.push('<span class="rozet">skor gizli</span>');if(o.ayni_cihaz)r.push(`<span class="rozet r-supheli">📱 aynı cihaz: ${esc(o.ayni_cihaz)}</span>`);
+    return `<div class="oy" data-id="${esc(o.id)}"><div class="oyb"><b>${esc(o.ad)}</b>${r.join('')}</div>
+      <div class="mini">En iyi <b>${o.en_iyi??0}</b> · bu hafta ${o.hafta??'—'} · ${o.oyun} oyun · en uzak ${o.en_seviye??0}. bölüm · toplam ${sure(o.toplam_sn)} · son: ${once(o.son_oyun)}</div>
+      ${o.sebep?`<div class="mini" style="color:#ff9b9b">Sebep: ${esc(o.sebep)}</div>`:''}
+      ${acik===o.id?'<div class="det" id="det">Yükleniyor…</div>':''}</div>`}).join('')||'Henüz oyuncu yok.';
+  $('tkS').innerHTML=S.map(g=>`<div class="run"><b>${esc(g.ad)}</b> · ${saat(g.basladi)} · ${g.seviye}. bölüm · skor ${g.skor??'—'} · ${sure(g.sure)} <span class="rozet r-${g.durum}">${DURUM[g.durum]||g.durum}</span>${g.sebep?` <span style="color:#ffb37a">${esc(g.sebep)}</span>`:''}</div>`).join('')||'Henüz oyun yok (yeni sürümden sonra oynananlar burada görünür).';
+  if(acik)detay(acik);
+}
+async function detay(id){
+  const o=(TK.oyuncular||[]).find(x=>x.id===id),el=$('det');if(!o||!el)return;
+  let runs=[];try{runs=await rpc('yonetim_oyunlar',{p_token:token,p_oyuncu:id})||[]}catch(e){el.textContent=e.message;return}
+  const tk=id==='tolgahan';
+  el.innerHTML=(tk?'<p class="mini">Yönetici hesabı.</p>':`<div class="row">
+      ${o.yasakli?'<button type="button" data-is="ban_kaldir">Banı kaldır</button>':'<button type="button" class="kirmizi" data-is="banla">Banla (cihazıyla)</button>'}
+      ${o.ceza_bitis?'<button type="button" class="sec" data-is="ceza_kaldir">Yoldan kurtar</button>':''}
+      ${o.gizli?'<button type="button" class="sec" data-is="skor_goster">Skoru göster</button>':'<button type="button" class="sec" data-is="skor_gizle">Skoru gizle</button>'}
+      <button type="button" class="sec" data-is="hesap_sil">Hesabı sil</button></div>
+    <div class="row" style="margin-top:8px"><input id="cezaAd" maxlength="20" placeholder="Yolda görünecek ad" value="${esc(o.ceza_ad||o.ad)}"><button type="button" class="mor" data-is="ceza">🔗 24 saat yola koy</button></div>`)+
+    `<h3 style="margin-top:12px">Son oyunları</h3>`+(runs.map(g=>{
+      const a=g.adimlar||[],ar=a.map((t,i)=>t-(i?a[i-1]:0)),ort=a.length?a[a.length-1]/a.length:0;
+      const sd=ar.length>2?Math.sqrt(ar.reduce((s,v)=>s+(v-ort)**2,0)/ar.length):null,robot=ar.length>=8&&sd!==null&&sd<0.4;
+      return `<div class="run">${saat(g.basladi)} · <b>${g.seviye}. bölüm</b> · skor ${g.skor??'—'} · ${sure(g.sure)} <span class="rozet r-${g.durum}">${DURUM[g.durum]||g.durum}</span>${robot?' <span class="rozet r-supheli">🤖 robot gibi düzenli</span>':''}
+        ${g.sebep?`<div style="color:#ffb37a">${esc(g.sebep)}</div>`:''}
+        ${ar.length?`<div>Bölüm süreleri: ${ar.map((v,i)=>`<span class="chip${v<2.8?' h':''}">${i+1}: ${v.toFixed(1)} sn</span>`).join('')}</div><div>Ortalama ${ort.toFixed(1)} sn/bölüm</div>`:''}
+        <div style="opacity:.7">Cihaz ${esc(g.cihaz||'—')} · ağ ${esc(g.ip_iz||'—')} · ${esc((g.ua||'').replace(/Mozilla\/5.0 /,'').slice(0,70))}</div></div>`}).join('')||'<p class="mini">Bu oyuncunun yeni sistemde kayıtlı oyunu yok.</p>');
+}
+let silOnay=0;
+$('tkY').addEventListener('click',()=>{msg($('tkM'),'');takip()});
+$('tkL').addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-is]'),oy=e.target.closest('.oy');if(!oy)return;
+  if(!b){if(e.target.closest('.det'))return;acik=acik===oy.dataset.id?null:oy.dataset.id;ciz();return}
+  const is=b.dataset.is,id=oy.dataset.id,o=TK.oyuncular.find(x=>x.id===id);
+  if(is==='hesap_sil'){if(Date.now()-silOnay>5000){silOnay=Date.now();b.textContent='Emin misin? Geri alınamaz, tekrar bas';setTimeout(()=>{b.textContent='Hesabı sil'},5000);return}silOnay=0}
+  let sebep=null;if(is==='ceza')sebep=($('cezaAd')&&$('cezaAd').value.trim())||o.ad;if(is==='banla')sebep='Yönetici tarafından banlandı';
+  b.disabled=true;
+  try{const r=await rpc('yonetim_islem',{p_token:token,p_oyuncu:id,p_islem:is,p_sebep:sebep});msg($('tkM'),r,'ok');if(is==='hesap_sil')acik=null;await takip()}
+  catch(err){msg($('tkM'),err.message,'err');b.disabled=false}
+});
 async function load(){
   try{
     const r=await api('surpriz?select=yazi,foto&id=eq.1');const cur=(r&&r[0])||{};
