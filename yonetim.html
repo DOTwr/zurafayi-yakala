@@ -69,6 +69,9 @@ button.kirmizi{background:#c0392b;color:#fff}button.mor{background:#6c3fb5;color
       <div class="row" style="margin-top:8px"><button class="sec" id="tkY" type="button">Yenile</button></div>
       <div class="ozet" id="tkO"></div>
       <div class="msg" id="tkM" role="status"></div>
+      <h3>🛠️ Hile nasıl yapıldı?</h3>
+      <p class="mini" style="margin:0 0 6px">Her hile ve şüpheli olayda kullanılan araç: normal telefon mu, yapay zeka ajanı / otomatik tarayıcı mı, komut satırı programı mı. Yöntem ve sebep yanında yazıyor.</p>
+      <div id="hlL" class="sonlist mini">Yükleniyor…</div>
       <h3>🚨 İzleme</h3>
       <p class="mini" style="margin:0 0 6px">Banlı ve izlenen hesapların her denemesi burada: hangi cihaz türüyle (Realme, iPad, iPhone…), hangi ağdan. Banlı hesaba girmeye çalışan cihaz anında banlanır, ağı 7 gün izlenir; o ağdan açılan yeni hesaplar gözaltına alınır.</p>
       <div id="izA" class="mini"></div>
@@ -147,13 +150,38 @@ let TK=null,acik=null;
 async function takip(){
   try{TK=await rpc('yonetim_takip',{p_token:token});ciz()}catch(e){msg($('tkM'),'Takip yüklenemedi: '+e.message,'err')}
   try{izCiz(await rpc('yonetim_izleme',{p_token:token}))}catch(e){$('izL').textContent='İzleme yüklenemedi: '+e.message}
+  try{hlCiz(await rpc('yonetim_hileler',{p_token:token}))}catch(e){$('hlL').textContent='Yüklenemedi: '+e.message}
 }
 function cihazTuru(ua){ua=ua||'';if(/RMX\d|realme/i.test(ua))return '📱 Realme';if(/iPad/.test(ua))return '📱 iPad';
   if(/iPhone/.test(ua))return '📱 iPhone';if(/Android/.test(ua)){const m=ua.match(/Android[^;]*;\s*([^;)]+)/);return '📱 Android'+(m?' ('+m[1].replace(/Build.*/,'').trim()+')':'')}
   if(/Macintosh/.test(ua))return '💻 Mac / iPad';if(/Windows/.test(ua))return '💻 Windows';return ua?'❔ '+ua.slice(0,30):'❔ bilinmiyor'}
+/* kullanılan aracı tanı */
+function nasil(ua){ua=ua||'';
+  if(!ua)return{i:'🧪',t:'Araç kimliği yok',d:'Tarayıcı kimliği gönderilmemiş: büyük ihtimalle elle yazılmış bir program/komut'};
+  if(/HeadlessChrome|Headless/i.test(ua))return{i:'🤖',t:'Otomatik tarayıcı (yapay zeka ajanı / robot)',d:'Ekranı olmayan, bir sunucuda kendi kendine çalışan Chrome. ChatGPT ajan modu gibi araçlar ya da Puppeteer/Playwright betikleri böyle görünür.'};
+  if(/puppeteer|playwright|selenium|webdriver|phantom/i.test(ua))return{i:'🤖',t:'Tarayıcı otomasyon programı',d:'Tarayıcıyı programla kontrol eden bir betik.'};
+  if(/python|aiohttp|httpx|curl|wget|node-fetch|axios|undici|go-http|okhttp|postman|insomnia/i.test(ua))return{i:'⌨️',t:'Komut satırı / program',d:'Oyunu hiç açmadan sunucuya doğrudan istek gönderen bir program ('+(ua.match(/python[\w-]*|curl|wget|node-fetch|axios|postman|insomnia|okhttp|go-http-client/i)||['?'])[0]+').'};
+  if(/RMX\d|realme/i.test(ua))return{i:'📱',t:'Realme telefon',d:'Normal telefon tarayıcısı'};
+  if(/iPad/.test(ua))return{i:'📱',t:'iPad',d:'Normal tablet tarayıcısı'};
+  if(/iPhone/.test(ua))return{i:'📱',t:'iPhone',d:'Normal telefon tarayıcısı'+(/CriOS/.test(ua)?' (Chrome)':/FxiOS/.test(ua)?' (Firefox)':' (Safari)')};
+  if(/Android/.test(ua)){const m=ua.match(/Android[^;]*;\s*([^;)]+)/);return{i:'📱',t:'Android'+(m&&m[1].trim()!=='K'?' ('+m[1].replace(/Build.*/,'').trim()+')':''),d:'Normal telefon tarayıcısı'}}
+  if(/Claude\//.test(ua))return{i:'🛠️',t:'Yönetici (Claude testi)',d:'Senin bilgisayarındaki kontrol/test istekleri'};
+  if(/Macintosh/.test(ua))return{i:'💻',t:'Mac ya da iPad (masaüstü modu)',d:'Normal tarayıcı'};
+  if(/Windows/.test(ua))return{i:'💻',t:'Windows bilgisayar',d:'Normal tarayıcı'+(/Edg\//.test(ua)?' (Edge)':/Chrome/.test(ua)?' (Chrome)':'')};
+  if(/Linux/.test(ua))return{i:'💻',t:'Linux bilgisayar',d:'Normal tarayıcı'};
+  return{i:'❔',t:'Bilinmeyen araç',d:ua.slice(0,60)}}
+function hlCiz(L){
+  $('hlL').innerHTML=(L||[]).map(e=>{const n=nasil(e.ua),bot=/🤖|⌨️|🧪/.test(n.i);
+    return `<div class="run"><b>${esc(e.ad)}</b> · ${saat(e.at)} ${e.tur==='oyun'?`<span class="rozet r-${e.durum}">${DURUM[e.durum]||e.durum}</span>`:''}
+      <div style="font-size:14px;margin-top:3px">${n.i} <b style="color:${bot?'#ff8a8a':'#cfe0ff'}">${esc(n.t)}</b></div>
+      <div style="opacity:.8">${esc(n.d)}</div>
+      ${e.sebep?`<div style="color:#ffb37a">Ne yaptı: ${esc(e.sebep)}</div>`:''}
+      ${e.tur==='oyun'?`<div style="opacity:.7">${e.seviye}. bölüm · skor ${e.skor??'—'}</div>`:''}
+      <div style="opacity:.6">cihaz ${esc(e.cihaz||'—')} · ağ ${esc(e.ag||'—')}</div>
+      ${e.ua?`<details style="opacity:.6"><summary>Ham tarayıcı kimliği</summary>${esc(e.ua)}</details>`:''}</div>`}).join('')||'Henüz hile ya da şüpheli olay yok. 🎉'}
 function izCiz(d){const O=d.olaylar||[],A=d.aglar||[];
   $('izA').innerHTML=(d.izlenen&&d.izlenen.length?'İzlenen/banlı: <b>'+d.izlenen.map(esc).join(', ')+'</b>':'')+(A.length?' · İzlenen ağ: '+A.map(a=>`<span class="chip">${esc(a.ag)} (${esc(a.ad||'?')}, ${saat(a.bitis)}'e kadar)</span>`).join(''):'');
-  $('izL').innerHTML=O.map(e=>`<div class="run"><b>${esc(e.ad||e.oyuncu||'—')}</b> · ${saat(e.at)} · ${cihazTuru(e.ua)}<div style="color:#ffb37a">${esc(e.olay)}</div><div style="opacity:.7">cihaz ${esc(e.cihaz||'—')} · iz ${esc(e.iz||'—')} · ağ ${esc(e.ag||'—')}</div></div>`).join('')||'Henüz deneme yok. Biri banlı hesaba girmeye çalışırsa burada görünecek.'}
+  $('izL').innerHTML=O.map(e=>`<div class="run"><b>${esc(e.ad||e.oyuncu||'—')}</b> · ${saat(e.at)} · ${nasil(e.ua).i} ${esc(nasil(e.ua).t)}<div style="color:#ffb37a">${esc(e.olay)}</div><div style="opacity:.7">cihaz ${esc(e.cihaz||'—')} · iz ${esc(e.iz||'—')} · ağ ${esc(e.ag||'—')}</div></div>`).join('')||'Henüz deneme yok. Biri banlı hesaba girmeye çalışırsa burada görünecek.'}
 function ciz(){
   const L=TK.oyuncular||[],S=TK.son||[],bugun=S.filter(g=>Date.now()-new Date(g.basladi)<86400e3).length;
   $('tkO').innerHTML=`<span>👥 ${L.length} oyuncu</span><span>🎮 son 24 sa: ${bugun} oyun</span><span>🚨 ${L.filter(o=>o.yasakli).length} banlı</span><span>⚠️ ${L.filter(o=>o.supheli>0).length} şüpheli</span><span>🔗 ${L.filter(o=>o.ceza_bitis).length} yolda</span>`;
@@ -185,7 +213,7 @@ async function detay(id){
       return `<div class="run">${saat(g.basladi)} · <b>${g.seviye}. bölüm</b> · skor ${g.skor??'—'} · ${sure(g.sure)} <span class="rozet r-${g.durum}">${DURUM[g.durum]||g.durum}</span>${robot?' <span class="rozet r-supheli">🤖 robot gibi düzenli</span>':''}
         ${g.sebep?`<div style="color:#ffb37a">${esc(g.sebep)}</div>`:''}
         ${ar.length?`<div>Bölüm süreleri: ${ar.map((v,i)=>`<span class="chip${v<2.8?' h':''}">${i+1}: ${v.toFixed(1)} sn</span>`).join('')}</div><div>Ortalama ${ort.toFixed(1)} sn/bölüm</div>`:''}
-        <div style="opacity:.7">Cihaz ${esc(g.cihaz||'—')} · ağ ${esc(g.ip_iz||'—')} · ${esc((g.ua||'').replace(/Mozilla\/5.0 /,'').slice(0,70))}</div></div>`}).join('')||'<p class="mini">Bu oyuncunun yeni sistemde kayıtlı oyunu yok.</p>');
+        <div style="opacity:.7">${nasil(g.ua).i} ${esc(nasil(g.ua).t)} · cihaz ${esc(g.cihaz||'—')} · ağ ${esc(g.ip_iz||'—')}</div></div>`}).join('')||'<p class="mini">Bu oyuncunun yeni sistemde kayıtlı oyunu yok.</p>');
 }
 let silOnay=0;
 $('tkY').addEventListener('click',()=>{msg($('tkM'),'');takip()});
