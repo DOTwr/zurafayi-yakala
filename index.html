@@ -47,7 +47,7 @@ canvas{display:block;border-radius:12px;width:min(92vw,calc((100vh - var(--chrom
 #pad button.on{transform:translateY(3px);box-shadow:0 1px 0 #1a2438;background:#4a6aa8}#pad .up.on{background:#5a8a45}
 @media (hover:none),(pointer:coarse){#pad{display:grid}:root{--chrome:270px}#wrap{justify-content:flex-start;padding-top:max(8px,env(safe-area-inset-top))}}
 @media (max-width:520px){#cab{padding:8px 8px 10px;border-radius:16px;gap:6px}#hud{font-size:14px}#ov{inset:40px 8px 10px}}
-#cr{font-size:13px;color:light-dark(#5b6b8c,#8fa0c4);letter-spacing:.2px;padding-bottom:max(4px,env(safe-area-inset-bottom))}#cr b{color:light-dark(#14213d,#dfe7ff)}
+#cr{font-size:13px;color:light-dark(#5b6b8c,#8fa0c4);letter-spacing:.2px;padding-bottom:max(4px,env(safe-area-inset-bottom))}#cr b{color:light-dark(#14213d,#dfe7ff)}#crM{color:inherit;text-decoration:underline dotted;text-underline-offset:3px;-webkit-tap-highlight-color:transparent}#crM:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:4px}
 html,body,button,canvas,#pad,#pad *,#cab,#hud,#cr,#ov,#sz{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #au input:not([type=checkbox]){-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -172,7 +172,7 @@ html,body,button,canvas,#pad,#pad *,#cab,#hud,#cr,#ov,#sz{-webkit-user-select:no
     <button data-d="r" class="side" aria-label="Sağ">▶</button>
     <button data-d="d" class="down" aria-label="Geri">▼</button>
   </div>
-  <footer id="cr">developed by <b>Tolgahan</b></footer>
+  <footer id="cr">developed by <a id="crM" href="#" title="Tolgahan'a mail at (ad değişikliği vb.)"><b>Tolgahan</b></a></footer>
 </div>
 <script>
 {
@@ -1179,6 +1179,11 @@ document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefaul
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(iste);
   fit();setTimeout(iste,300);
 }
+// "Tolgahan"a tıklayınca hazır mail (adres kodda düz yazılmasın diye parça parça)
+{const m=['tolgahankas','gmail.com'].join('@'),el=document.getElementById('crM');
+ el.addEventListener('click',e=>{e.preventDefault();const ad=(typeof me==='string'&&me)?me:'';
+  const konu='Zürafayı Yakala – ad değişikliği',govde=`Merhaba Tolgahan,\n\nŞu anki kullanıcı adım: ${ad}\nYeni olmasını istediğim ad: \n\nTeşekkürler!`;
+  location.href='mailto:'+m+'?subject='+encodeURIComponent(konu)+'&body='+encodeURIComponent(govde)})}
 let last=performance.now();
 buildLanes();resetGir();resetPlayer();showMenu(false);
 function loop(now){

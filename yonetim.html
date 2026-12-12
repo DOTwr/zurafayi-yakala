@@ -38,7 +38,7 @@ button:focus-visible,.file:focus-within{outline:3px solid #fff}
 
   <form class="card" id="login" hidden autocomplete="on">
     <label for="un">Kullanıcı adı</label>
-    <input id="un" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="16">
+    <input id="un" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20">
     <label for="pw">Şifre</label>
     <input id="pw" name="password" type="password" autocomplete="current-password" maxlength="72">
     <button id="go" type="submit">Giriş yap</button>
@@ -62,6 +62,14 @@ button:focus-visible,.file:focus-within{outline:3px solid #fff}
     </div>
     <div class="row"><button id="save" type="button">Kaydet</button><button class="sec" id="out" type="button">Çıkış</button></div>
     <div class="msg" id="smsg" role="status"></div>
+    <form class="card" id="ren" autocomplete="off" style="margin-top:22px">
+      <label for="eski">Kullanıcı adı değiştir</label>
+      <p class="small" style="margin:0 0 10px">Biri sana mail atıp adını değiştirmek isterse buradan yaparsın. Skoru, haftalık skoru ve hazine ikonları yeni ada taşınır; kişi sonra yeni adıyla giriş yapar, şifresi aynı kalır.</p>
+      <input id="eski" placeholder="Şu anki adı (ör. erzin)" maxlength="20" autocapitalize="off" spellcheck="false" aria-label="Şu anki kullanıcı adı">
+      <input id="yeni" placeholder="Yeni adı (ör. Erzin Holding)" maxlength="20" autocapitalize="off" spellcheck="false" aria-label="Yeni kullanıcı adı">
+      <button id="renB" type="submit">Adı değiştir</button>
+      <div class="msg" id="rmsg" role="status"></div>
+    </form>
   </section>
   <p class="small" id="who"></p>
 </main>
@@ -150,6 +158,18 @@ $('save').addEventListener('click',async()=>{
     msg($('smsg'),'Kaydedildi! Labirenti bitiren artık bunu görecek.','ok');
   }catch(err){msg($('smsg'),'Kaydedilemedi: '+err.message,'err')}
   $('save').disabled=false;
+});
+let renArmed=0;
+$('ren').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const eski=$('eski').value.trim(),yeni=$('yeni').value.trim().replace(/\s+/g,' ');
+  if(!eski||!yeni){msg($('rmsg'),'İki adı da yaz.','err');return}
+  if(!/^[A-Za-z0-9_ÇĞİÖŞÜçğıöşü][A-Za-z0-9_ÇĞİÖŞÜçğıöşü ]{1,18}[A-Za-z0-9_ÇĞİÖŞÜçğıöşü]$/.test(yeni)){msg($('rmsg'),'Yeni ad 3-20 karakter olmalı; harf, rakam, boşluk ve _ kullanılabilir.','err');return}
+  if(Date.now()-renArmed>5000){renArmed=Date.now();$('renB').textContent='Emin misin? Tekrar bas';msg($('rmsg'),`"${eski}" → "${yeni}" olacak.`);setTimeout(()=>{$('renB').textContent='Adı değiştir'},5000);return}
+  renArmed=0;$('renB').textContent='Adı değiştir';$('renB').disabled=true;msg($('rmsg'),'Değiştiriliyor…');
+  try{const r=await rpc('ad_degistir',{p_token:token,p_eski:eski,p_yeni:yeni});msg($('rmsg'),`Tamam: "${r.eski}" artık "${r.yeni}".`,'ok');$('eski').value='';$('yeni').value=''}
+  catch(err){msg($('rmsg'),err.message,'err')}
+  $('renB').disabled=false;
 });
 show();
 }
