@@ -566,7 +566,9 @@ function updateGir(dt){
   if(catchT>0){g.phase+=dt*3;return}
   if(ud.faz==='gerilim'||ud.faz==='gecis'||ud.faz==='ifsa'){g.jump=null;g.phase+=dt*2;return}
   if(ud.faz==='ters'){const px=player.x+C/2;g.jump=null;
-    if(player.row<=2){g.dir=px<g.x?1:-1}else{g.wander-=dt;if(g.wander<=0){g.dir=Math.random()<.5?-1:1;g.wander=rand(1,2)}}
+    if(player.row<=2){g.dir=px<g.x?1:-1}else{g.wander-=dt;if(g.wander<=0){g.dir=Math.random()<.5?-1:1;g.wander=rand(1,2)}
+      // oyuncu uzaklaşınca seslenir: burdayım!
+      g.cagir=(g.cagir||0)-dt;if(g.cagir<=0&&g.sayT<=0){{const L=['Burdayım, burda!','Hey! Burdayım!','Burdayıım!','Buraya gel!'].filter(x=>x!==g.say);g.say=pick(L)}g.sayT=1.6;g.cagir=2.6}}
     g.x+=g.dir*105*dt;g.x=Math.max(24,Math.min(W-24,g.x));g.phase+=dt*10;return}
   if(g.jump){g.jump.t=Math.min(1,g.jump.t+dt/0.55);g.x=lerp(g.jump.from,g.jump.to,g.jump.t);g.phase+=dt*10;if(g.jump.t>=1)g.jump=null;return}
   const px=player.x+C/2,dist=Math.abs(px-g.x),near=player.row<=5&&deadT<=0;
@@ -964,11 +966,16 @@ function golgeGir(sw){
   ctx.globalCompositeOperation='source-over';ctx.fillStyle='#ff5a46';ctx.beginPath();ctx.arc(27,-45,1.5,0,7);ctx.fill();
 }
 function girBalon(g,by){
-  {
-    ctx.font='800 12px Nunito,sans-serif';const tw=ctx.measureText(g.say).width+14;
-    const bx=Math.max(4,Math.min(W-tw-4,g.x-tw/2)),bY=Math.max(2,by-76);
-    ctx.fillStyle='#fff';rr(bx,bY,tw,20,8);ctx.fill();ctx.fillStyle='#1b2333';ctx.textAlign='left';ctx.fillText(g.say,bx+7,bY+14);
-  }
+  ctx.font='800 12px Nunito,sans-serif';const tw=ctx.measureText(g.say).width+14;
+  const bx=Math.max(4,Math.min(W-tw-4,g.x-tw/2));
+  if(ud.faz==='ifsa'||ud.faz==='ters'){
+    // dünya ters: balonu ekranda zürafanın üstüne, düz okunacak şekilde çiz
+    const sy=Math.min(H-24,Math.max(2,H-(by+16)-30)),wy=H-sy-20,yc=wy+10;
+    ctx.save();ctx.translate(0,yc);ctx.scale(1,-1);ctx.translate(0,-yc);
+    ctx.fillStyle='#fff';rr(bx,wy,tw,20,8);ctx.fill();ctx.fillStyle='#8a0f0f';ctx.textAlign='left';ctx.fillText(g.say,bx+7,wy+14);
+    ctx.restore();return}
+  const bY=Math.max(2,by-76);
+  ctx.fillStyle='#fff';rr(bx,bY,tw,20,8);ctx.fill();ctx.fillStyle='#1b2333';ctx.textAlign='left';ctx.fillText(g.say,bx+7,bY+14);
 }
 function banner(t,y,size,col){ctx.font=`${size}px 'Lilita One',sans-serif`;ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='#14213d';ctx.strokeText(t,W/2,y);ctx.fillStyle=col||'#fff';ctx.fillText(t,W/2,y)}
 function draw(){
